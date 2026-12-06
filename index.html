@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jadwal Luar Gedung Bersama</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <style>
 /* Layout: kepala halaman (bulan + status), tab Isi / Jadwal / Matriks / Admin. Formulir tetap hidup saat data berubah. */
 :root{
@@ -156,6 +156,67 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:.85rem;font-variant
 .urow{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;font-size:.9rem}
 .urow .mono{color:var(--muted)}
 body{margin:0}
+
+/* ===== Tema: Executive Glassmorphism (gelap, kaca, aksen cyan) ===== */
+:root:root:root{
+  --bg:#0a0a0c; --solid:#111216; --surface:rgba(255,255,255,.03); --fg:#f1f5f9; --muted:rgba(255,255,255,.62); --line:rgba(255,255,255,.08);
+  --accent:#22d3ee; --accent-soft:rgba(34,211,238,.13); --accent-fg:#04222a;
+  --bad:#fca5a5; --bad-soft:rgba(239,68,68,.15); --bad-solid:#ef4444;
+  --warn:#fbbf24; --warn-soft:rgba(251,191,36,.14);
+  --good:#4ade80; --good-soft:rgba(74,222,128,.13); --sun:rgba(255,255,255,.05);
+  --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.4,0,.2,1); color-scheme:dark}
+body{background:radial-gradient(900px 500px at 85% -10%,rgba(34,211,238,.10),transparent 60%),radial-gradient(700px 420px at -5% 105%,rgba(14,165,233,.09),transparent 60%),#0a0a0c;background-attachment:fixed}
+.wrap{max-width:1320px}
+h1{font-size:clamp(1.9rem,4.2vw,3rem);font-weight:800;letter-spacing:-.025em;line-height:1.1}
+h2{font-weight:800}
+.card,.stat,.scroll,.issue,.login{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);box-shadow:0 8px 32px 0 rgba(0,0,0,.37);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.card{border-radius:28px;padding:28px}
+.stat{border-radius:20px;padding:16px 20px;transition:transform .3s var(--ease),border-color .3s var(--ease)}
+.stat:hover{transform:translateY(-4px);border-color:rgba(34,211,238,.35)}
+.stat .v{font-family:var(--mono);font-weight:500}
+.scroll{border-radius:16px;box-shadow:none}
+.issue{border-radius:14px;border-left-width:4px}
+.eyebrow{color:var(--accent)}
+.hdr .r{gap:16px}
+.clock{font-family:var(--mono);font-weight:300;font-size:2.2rem;line-height:1;text-align:right;white-space:nowrap}
+.clock small{display:block;margin-top:6px;font-size:.72rem;font-weight:400;color:var(--muted);letter-spacing:.04em}
+.btn{min-height:44px;border-radius:14px;background:rgba(255,255,255,.04);transition:transform .3s var(--ease),border-color .3s var(--ease),background .3s var(--ease),filter .3s var(--ease)}
+.btn:hover:not(:disabled){border-color:var(--accent);transform:translateY(-2px)}
+.btn.small{min-height:36px;padding:4px 12px;border-radius:12px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:.84rem}
+.btn.primary.small{text-transform:none;letter-spacing:0}
+.btn.danger{color:#fff}
+input,select,textarea{background:rgba(255,255,255,.04);border-radius:12px;min-height:44px;transition:border-color .3s var(--ease)}
+textarea{min-height:0}
+input[type=checkbox]{min-height:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+select option{background:#15161a;color:#f1f5f9}
+.chk{min-height:44px}
+.chip{border:1px solid currentColor}
+.banner{border-radius:16px}
+.warnbox,.okbox{border-radius:14px}
+.nm{border-radius:8px}
+.jd th{background:var(--solid)}
+.mx .nmc,.mx thead th,.mx td.tot,.mx th.tot{background:var(--solid)}
+.mx thead th.sun{background:#1a1c21}
+.mx thead th.hot{background:var(--bad-solid)}
+.mx tfoot td,.mx tfoot th,.mx tfoot .nmc{background:#0f1013}
+.mx tfoot td.hot{background:var(--bad-solid)}
+.detail{background:rgba(255,255,255,.04);border-radius:14px}
+.toast{background:var(--accent);color:var(--accent-fg);font-weight:700;border-radius:14px}
+.tabs{border-bottom:0;gap:6px}
+.tab{border:0;border-radius:14px;min-height:44px;padding:10px 16px;text-align:left;transition:background .3s var(--ease),color .3s var(--ease)}
+.tab:hover{background:rgba(255,255,255,.05);color:var(--fg)}
+.tab[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+@media (min-width:900px){
+  #app{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:start}
+  #app>*{grid-column:2;min-width:0}
+  #app>#tabs{grid-column:1;grid-row:1/span 6;position:sticky;top:20px;flex-direction:column;overflow:visible;padding:14px;border-radius:28px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);box-shadow:0 8px 32px 0 rgba(0,0,0,.37);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+  #app>#tabs .tab{white-space:normal}
+}
+@media (max-width:520px){.clock{font-size:1.6rem;text-align:left}.card{padding:20px;border-radius:24px}}
 </style>
 </head><body>
 
@@ -167,6 +228,7 @@ body{margin:0}
       <p class="sub small" id="who"></p>
     </div>
     <div class="r">
+      <div class="clock" id="clock" aria-hidden="true"></div>
       <label class="f" for="bulan" style="min-width:170px">Bulan<select id="bulan"></select></label>
       <span class="chip" id="status" hidden></span>
       <button class="btn small" type="button" id="reload" hidden>Muat ulang</button><button class="btn small" type="button" id="logout" hidden>Keluar</button>
@@ -406,7 +468,8 @@ function renderHeader() {
   if (S.ym) { const lk = isLocked(S.ym); st.hidden = false; st.className = 'chip ' + (lk ? 'lock' : 'open'); st.replaceChildren(h('span', { class: 'dot' }), lk ? 'Input dikunci' : 'Input terbuka'); }
   else st.hidden = true;
   const nm = S.me.name || '';
-  $('who').textContent = S.me.id ? (S.me.isOwner ? 'Masuk sebagai admin.' : `Masuk sebagai ${S.me.name}.`) : '';
+  const jam = new Date().getHours(), sapa = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 19 ? 'Selamat sore' : 'Selamat malam';
+  $('who').textContent = S.me.id ? `${sapa}, ${S.me.isOwner ? 'Admin' : S.me.name}. Siap mengatur jadwal hari ini.` : '';
 }
 function renderNotice() {
   const n = $('notice'); n.replaceChildren();
@@ -879,6 +942,8 @@ async function boot() {
   $('lg_admin').addEventListener('change', () => setLgMode('masuk'));
   $('reload').addEventListener('click', async () => { await load(); toast('Data dimuat ulang.'); });
   $('logout').addEventListener('click', () => logout(''));
+  const tick = () => { const t = new Date(); $('clock').replaceChildren(`${pad2(t.getHours())}:${pad2(t.getMinutes())}:${pad2(t.getSeconds())}`, h('small', { text: `${HARI[t.getDay()]}, ${t.getDate()} ${BULAN[t.getMonth()]} ${t.getFullYear()}` })); };
+  tick(); setInterval(tick, 1000);
   setLgMode('masuk');
   let saved = null; try { saved = JSON.parse(localStorage.getItem('jadwal.auth') || 'null'); } catch (e) {}
   if (saved && (saved.admin || saved.nama) && saved.pin) { if (!(await tryLogin(saved, true))) showLogin(''); }
