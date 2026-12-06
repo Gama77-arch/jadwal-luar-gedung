@@ -475,13 +475,10 @@ function applyFormState() {
   $('save').textContent = ed ? 'Simpan perubahan' : 'Simpan kegiatan';
   $('cancel').hidden = !ed;
 }
-function renderWarn() {
-  const box = $('warn'); box.replaceChildren();
-  if (!S.ym || !(S.cfgLoaded && S.docsLoaded)) return;
-  const f = getForm(); if (!f.d || !f.p.length) return;
-  const A = analyze(monthRows().filter(r => !(S.editing && r.id === S.editing.id && r.uid === S.editing.uid)));
-  const msgs = [];
-  const seen = new Set();
+function dupMsgs(f) {
+  if (!S.ym || !f.d || !f.p.length) return [];
+  const A = analyze(monthRows().filter(r => !(S.editing && r.i === S.editing.id)));
+  const msgs = [], seen = new Set();
   for (const n of f.p) {
     const k = n.toLowerCase();
     if (seen.has(k)) { msgs.push(`${n} dipilih dua kali di kegiatan ini.`); continue; }
@@ -489,7 +486,14 @@ function renderWarn() {
     const p = A.byName.get(k);
     if (p && p.counts[f.d] > 0) for (const it of p.items[f.d]) msgs.push(`${n} sudah bertugas pada tanggal ${f.d}: "${it.text}"${it.prog ? ' (' + it.prog + ')' : ''}, diisi oleh ${it.by}.`);
   }
-  if (msgs.length) box.append(h('div', { class: 'warnbox', role: 'alert' }, h('b', { text: 'Petugas ganda di hari yang sama' }), msgs.map(m => h('div', { text: m })), h('div', { class: 'small', style: 'font-weight:400', text: 'Kegiatan tetap bisa disimpan, tapi sebaiknya ganti petugas atau tanggalnya.' })));
+  return msgs;
+}
+function renderWarn() {
+  const box = $('warn'); box.replaceChildren();
+  if (!S.ym || !(S.cfgLoaded && S.docsLoaded)) return;
+  const f = getForm(); if (!f.d || !f.p.length) return;
+  const msgs = dupMsgs(f);
+  if (msgs.length) box.append(h('div', { class: 'warnbox', role: 'alert' }, h('b', { text: 'Petugas ganda di hari yang sama' }), msgs.map(m => h('div', { text: m })), h('div', { class: 'small', style: 'font-weight:400', text: 'Kegiatan tidak bisa disimpan. Ganti petugas atau tanggalnya.' })));
   else box.append(h('div', { class: 'okbox', text: 'Tidak ada petugas ganda di tanggal ini.' }));
 }
 function resetForm(keep) {
@@ -515,6 +519,7 @@ async function submitForm(e) {
   const f = getForm();
   if (!f.d) { toast('Pilih tanggal kegiatan.'); $('f_tgl').focus(); return; }
   if (!f.k) { toast('Isi nama kegiatan.'); $('f_keg').focus(); return; }
+  if (dupMsgs(f).length) { renderWarn(); toast('Tidak bisa disimpan: ada petugas ganda di hari yang sama.'); return; }
   const btn = $('save'); btn.disabled = true;
   const ed = S.editing;
   const ok = await act('simpan', { ym: S.ym, id: ed ? ed.id : null, d: f.d, k: f.k, g: f.prog, p: f.p, c: f.kader }, ed ? 'Perubahan tersimpan.' : 'Kegiatan tersimpan.');
@@ -606,7 +611,7 @@ function renderMatrix(A) {
   for (let d = 1; d <= days; d++) { const a = persons.filter(p => p.counts[d] > 0).length, b = persons.filter(p => p.counts[d] > 1).length; sum += a; f1.push(h('td', { text: a ? String(a) : '' })); f2.push(h('td', { class: b ? 'hot' : '', text: b ? String(b) : '' })); }
   const table = h('table', { class: 'mx' }, h('thead', null, thead), h('tbody', null, tbody),
     h('tfoot', null, h('tr', null, h('th', { class: 'nmc', text: 'Petugas bertugas' }), f1, h('td', { class: 'tot', text: String(sum) })), h('tr', null, h('th', { class: 'nmc', text: 'Petugas bentrok' }), f2, h('td', { class: 'tot' }))));
-  const dlBtn = h('button', { class: 'btn primary', type: 'button', id: 'dl', onclick: () => download(A) }, 'Unduh jadwal + matriks (Excel)');
+  const dlBtn = S.me.isOwner ? h('button', { class: 'btn primary', type: 'button', id: 'dl', onclick: () => download(A) }, 'Unduh jadwal + matriks (Excel)') : null;
   const chk = h('input', { type: 'checkbox', id: 'hide', checked: S.hideEmpty ? true : null, onchange: e => { S.hideEmpty = e.target.checked; renderMatrix(A); } });
   card.append(h('div', { class: 'mhead' }, h('div', null, h('h2', { text: `Matriks ${ymLabel(ym)}` }), h('p', { class: 'sub small', text: 'Setiap angka adalah jumlah kegiatan petugas pada tanggal itu.' })),
       h('div', { class: 'tools' }, h('label', { class: 'chk', for: 'hide' }, chk, 'Sembunyikan yang kosong'), h('button', { class: 'btn', type: 'button', onclick: () => copyTable(A, card) }, 'Salin tabel'), dlBtn)),
@@ -732,6 +737,7 @@ function buildXlsx(A) {
     { name: 'xl/styles.xml', data: STYLES }, { name: 'xl/worksheets/sheet1.xml', data: s1 }, { name: 'xl/worksheets/sheet2.xml', data: s2 }, { name: 'xl/worksheets/sheet3.xml', data: s3 }]);
 }
 async function download(A) {
+  if (!S.me.isOwner) { toast('Unduh Excel hanya untuk admin.'); return; }
   const blob = buildXlsx(A), { y, m } = ymParts(S.ym), name = `Jadwal_${BULAN[m]}_${y}.xlsx`;
   if (!S.dl) {
     try { const u = URL.createObjectURL(blob), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('File Excel diunduh.'); }
@@ -813,6 +819,7 @@ function refresh() {
   S.A = A;
   renderHeader(); renderNotice(); renderStats(S.ym ? A : null); renderTabs(A);
   fillDayOptions(); fillPetugasOptions(); fillProgramList(); applyFormState();
+  $('dl_j').hidden = !S.me.isOwner;
   renderWarn(); renderMine(A); renderAll(A); renderMatrix(A); renderAdmin();
 }
 
