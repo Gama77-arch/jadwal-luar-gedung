@@ -230,6 +230,9 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--grad)}
 .stat .v.rpv{font-size:1.1rem;overflow-wrap:anywhere}
 .filters label.f{min-width:150px;flex:1}
+.imp input.nm{width:100%;min-width:260px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+.imp .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:600}
+.imp .tag.baru{background:var(--good-soft);color:var(--good)}.imp .tag.ubah{background:var(--warn-soft);color:var(--warn)}.imp .tag.sama{background:var(--sun);color:var(--muted)}
 </style>
 </head><body>
 
@@ -346,6 +349,18 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
   </section>
 
   <section id="p-rab" role="tabpanel" hidden class="wrap" style="gap:18px">
+    <div class="card imp">
+      <h2>Unggah RAB (Excel)</h2>
+      <p class="sub small">Pilih file RAB puskesmas (.xlsx). Aplikasi membaca kode, nama kegiatan, dan pagu (SUB TOTAL RINCIAN KEGIATAN) lalu mengisi Master RAB. Nama dan pagu di dropdown kegiatan otomatis mengikuti RAB. Periksa dulu pratinjaunya sebelum diimpor.</p>
+      <div class="g3" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <label class="f" for="im_file">File RAB<input id="im_file" type="file" accept=".xlsx"></label>
+        <label class="f" for="im_sheet">Lembar (sheet)<select id="im_sheet" disabled></select></label>
+        <label class="f" for="im_tahun">Tahun anggaran<input id="im_tahun" type="number" min="2020" max="2100"></label>
+      </div>
+      <div id="im_info" class="sub small" style="margin-top:10px"></div>
+      <div id="im_tbl" style="margin-top:12px"></div>
+      <div class="row-actions" style="margin-top:12px"><button class="btn primary" type="button" id="im_go" disabled>Impor ke Master RAB</button><button class="btn" type="button" id="im_reset" hidden>Batal</button></div>
+    </div>
     <div class="card">
       <h2 id="rb_title">Tambah kegiatan RAB</h2>
       <form class="form" id="rb_form" autocomplete="off" style="margin-top:12px">
@@ -569,9 +584,9 @@ function getForm() {
 }
 function fillKegOptions(want) {
   const s = $('f_keg'), cur = want === undefined ? s.value : want, yr = S.ym ? yrOf(S.ym) : 0;
-  const list = S.rab.filter(x => x.tahun === yr && x.aktif);
+  const list = S.rab.filter(x => x.tahun === yr && x.aktif).sort(byKode);
   if (cur && cur !== LAIN && !list.some(x => x.id === cur)) { const o = S.rab.find(x => x.id === cur); if (o) list.push(o); }
-  s.replaceChildren(h('option', { value: '', text: 'Pilih kegiatan' }), ...list.map(x => h('option', { value: x.id, text: x.nama })), h('option', { value: LAIN, text: 'Kegiatan Lainnya' }));
+  s.replaceChildren(h('option', { value: '', text: 'Pilih kegiatan' }), ...list.map(x => h('option', { value: x.id, text: rabLabel(x) })), h('option', { value: LAIN, text: 'Kegiatan Lainnya' }));
   s.value = [...s.options].some(o => o.value === cur) ? cur : '';
 }
 function upd() {
@@ -929,7 +944,10 @@ async function download(A) {
 /* ---------- RAB: rekap pagu, verifikasi, monitoring, master, rekap keuangan ---------- */
 const kop = () => ((S.cfg && S.cfg.puskesmas) || 'Puskesmas').toUpperCase();
 const rabOf = id => S.rab.find(x => x.id === id);
-const rabYr = () => S.rab.filter(x => x.tahun === S.yr);
+const kodeKey = k => { const m = /^([A-Z])\.(\d+)/.exec(k || ''); return m ? m[1] + String(m[2]).padStart(3, '0') : '~'; };
+const byKode = (a, b) => kodeKey(a.kode).localeCompare(kodeKey(b.kode)) || a.nama.localeCompare(b.nama, 'id');
+const rabLabel = x => (x.kode ? x.kode + ' · ' : '') + x.nama;
+const rabYr = () => S.rab.filter(x => x.tahun === S.yr).sort(byKode);
 const yearsList = () => { const t = new Set([S.yr, new Date().getFullYear()]); S.rab.forEach(x => t.add(x.tahun)); Object.keys(cfgBulan()).forEach(k => t.add(yrOf(k))); return [...t].sort((a, b) => b - a); };
 function fillYears() { for (const el of document.querySelectorAll('select.yr')) { el.replaceChildren(...yearsList().map(y => h('option', { value: String(y), text: String(y) }))); el.value = String(S.yr); } }
 const emptyBox = (t, d) => h('div', { class: 'empty' }, h('b', { text: t }), d || '');
@@ -1030,16 +1048,16 @@ function renderRab() {
   fillYears();
   const list = rabYr(), pagu = list.reduce((a, x) => a + x.pagu, 0), real = list.reduce((a, x) => a + (x.real || 0), 0);
   $('rb_tbl').replaceChildren(list.length ? h('div', { class: 'scroll' }, h('table', { class: 'jd' },
-    h('thead', null, h('tr', null, ['Nama kegiatan', 'Tahun', 'Pagu tahunan', 'Realisasi', 'Sisa pagu', 'Status', ''].map(t => h('th', { text: t })))),
+    h('thead', null, h('tr', null, ['Kode', 'Nama kegiatan', 'Tahun', 'Pagu tahunan', 'Realisasi', 'Sisa pagu', 'Status', ''].map(t => h('th', { text: t })))),
     h('tbody', null, list.map(x => {
       const ed = h('button', { class: 'btn small', type: 'button', onclick: () => { S.rabEdit = x.id; $('rb_nama').value = x.nama; $('rb_tahun').value = String(x.tahun); $('rb_pagu').value = String(x.pagu); rabFormState(); $('rb_nama').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('rb_nama').focus(); } }, 'Ubah');
       const del = x.jml ? h('button', { class: 'btn small', type: 'button', onclick: () => act('rabAktif', { id: x.id, aktif: !x.aktif }, x.aktif ? 'Kegiatan dinonaktifkan.' : 'Kegiatan diaktifkan.') }, x.aktif ? 'Nonaktifkan' : 'Aktifkan')
         : h('button', { class: 'btn small', type: 'button' }, 'Hapus');
       if (!x.jml) armBtn(del, 'Hapus', () => act('rabHapus', { id: x.id }, 'Kegiatan RAB dihapus.'));
-      return h('tr', null, h('td', { text: x.nama }), h('td', { text: String(x.tahun) }), h('td', { class: 'num', text: rp(x.pagu) }), h('td', { class: 'num', text: rp(x.real) }), h('td', { class: 'num', text: rp(x.pagu - (x.real || 0)) }),
+      return h('tr', null, h('td', { text: x.kode || '' }), h('td', { text: x.nama }), h('td', { text: String(x.tahun) }), h('td', { class: 'num', text: rp(x.pagu) }), h('td', { class: 'num', text: rp(x.real) }), h('td', { class: 'num', text: rp(x.pagu - (x.real || 0)) }),
         h('td', null, h('span', { class: 'st ' + (x.aktif ? 'terverifikasi' : 'dibatalkan'), text: x.aktif ? 'Aktif' : 'Nonaktif' })), h('td', null, h('div', { class: 'acts' }, ed, del)));
     })),
-    h('tfoot', null, h('tr', null, h('td', { text: 'Total' }), h('td'), h('td', { class: 'num', text: rp(pagu) }), h('td', { class: 'num', text: rp(real) }), h('td', { class: 'num', text: rp(pagu - real) }), h('td'), h('td'))))) : emptyBox('Belum ada kegiatan RAB tahun ' + S.yr, 'Isi form di atas.'));
+    h('tfoot', null, h('tr', null, h('td'), h('td', { text: 'Total' }), h('td'), h('td', { class: 'num', text: rp(pagu) }), h('td', { class: 'num', text: rp(real) }), h('td', { class: 'num', text: rp(pagu - real) }), h('td'), h('td'))))) : emptyBox('Belum ada kegiatan RAB tahun ' + S.yr, 'Unggah file RAB di atas atau isi form di bawah.'));
 }
 
 function initBaru() {
@@ -1063,6 +1081,125 @@ function initBaru() {
     e.preventDefault();
     const ok = await act('rabSimpan', { id: S.rabEdit, tahun: +$('rb_tahun').value, nama: collapse($('rb_nama').value), pagu: $('rb_pagu').value.replace(/\D/g, '') }, 'Kegiatan RAB tersimpan.');
     if (ok) rabReset();
+  });
+}
+
+/* ---------- unggah RAB (.xlsx dibaca langsung di browser) ---------- */
+async function unzip(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('Bukan file .xlsx yang valid.');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = {};
+  for (let i = 0; i < n && dv.getUint32(p, true) === 0x02014b50; i++) {
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    files[td.decode(u8.subarray(p + 46, p + 46 + nl))] = { m: dv.getUint16(p + 10, true), cs: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + nl + xl + cl;
+  }
+  return { has: k => !!files[k], async text(k) {
+    const f = files[k]; if (!f) return null;
+    const ln = dv.getUint16(f.off + 26, true), lx = dv.getUint16(f.off + 28, true), st = f.off + 30 + ln + lx, data = u8.subarray(st, st + f.cs);
+    if (f.m === 0) return td.decode(data);
+    if (typeof DecompressionStream === 'undefined') throw new Error('Browser ini terlalu lama untuk membaca Excel. Perbarui Chrome atau Edge.');
+    const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return td.decode(out);
+  } };
+}
+const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+const colIdx = ref => { let n = 0; for (const ch of /^[A-Z]+/.exec(ref)[0]) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
+async function readWorkbook(buf) {
+  const z = await unzip(buf);
+  const wbT = await z.text('xl/workbook.xml'); if (!wbT) throw new Error('Bukan file Excel (.xlsx).');
+  const relT = await z.text('xl/_rels/workbook.xml.rels'), rel = {};
+  for (const r of xml(relT).getElementsByTagName('Relationship')) { let t = r.getAttribute('Target'); t = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, ''); rel[r.getAttribute('Id')] = t; }
+  const sst = [], sT = await z.text('xl/sharedStrings.xml');
+  if (sT) for (const si of xml(sT).getElementsByTagName('si')) sst.push([...si.getElementsByTagName('t')].filter(t => !t.parentNode || t.parentNode.nodeName !== 'rPh').map(t => t.textContent).join(''));
+  const sheets = [];
+  for (const sh of xml(wbT).getElementsByTagName('sheet')) {
+    const path = rel[sh.getAttribute('r:id')], t = path && await z.text(path); if (!t) continue;
+    const rows = new Map();
+    for (const c of xml(t).getElementsByTagName('c')) {
+      const ref = c.getAttribute('r'), ty = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+      let val = null;
+      if (ty === 'inlineStr') val = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
+      else if (v) val = ty === 's' ? sst[+v.textContent] : ty === 'str' ? v.textContent : (ty === 'b' || ty === 'e') ? null : parseFloat(v.textContent);
+      if (val == null || val === '') continue;
+      const rn = +/\d+/.exec(ref)[0]; if (!rows.has(rn)) rows.set(rn, {}); rows.get(rn)[colIdx(ref)] = val;
+    }
+    sheets.push({ name: sh.getAttribute('name'), rows });
+  }
+  return sheets;
+}
+function extractRab(sh) {
+  let subCol = 21, thn = null, judul = '';
+  for (const [rn, r] of sh.rows) {
+    if (rn > 12) break;
+    for (const [c, v] of Object.entries(r)) if (typeof v === 'string' && /SUB\s*TOTAL\s*RINCIAN\s*KEGIATAN/i.test(v)) subCol = +c;
+    const a = r[1]; if (typeof a === 'string' && /ANGGARAN BIAYA/i.test(a)) { judul = collapse(a); const m = /TA\s*(\d{4})/i.exec(a); if (m) thn = +m[1]; }
+  }
+  const items = [];
+  for (const rn of [...sh.rows.keys()].sort((a, b) => a - b)) {
+    const r = sh.rows.get(rn), m = typeof r[1] === 'string' && /^\s*([A-Z])\s*\.\s*(\d+)\s*$/.exec(r[1]);
+    if (!m || typeof r[subCol] !== 'number' || typeof r[2] !== 'string') continue;
+    items.push({ kode: m[1] + '.' + m[2], nama: collapse(r[2]), pagu: Math.round(r[subCol]), on: true });
+  }
+  return { items, thn, judul };
+}
+const IMP = { sheets: [], cur: null, items: [] };
+function impStatus(it, tahun) {
+  const ex = S.rab.find(x => x.tahun === tahun && x.kode === it.kode) || S.rab.find(x => x.tahun === tahun && x.nama.toLowerCase() === it.nama.toLowerCase());
+  if (!ex) return 'baru';
+  return ex.nama === it.nama && ex.pagu === it.pagu && (ex.kode || '') === it.kode ? 'sama' : 'ubah';
+}
+function impRender() {
+  const tahun = +$('im_tahun').value, box = $('im_tbl'), go = $('im_go');
+  if (!IMP.items.length) { box.replaceChildren(); go.disabled = true; return; }
+  const on = IMP.items.filter(i => i.on), tot = on.reduce((a, i) => a + i.pagu, 0), TAG = { baru: 'Baru', ubah: 'Diperbarui', sama: 'Sama' };
+  box.replaceChildren(h('div', { class: 'scroll tall' }, h('table', { class: 'jd' },
+    h('thead', null, h('tr', null, ['Impor', 'Kode', 'Nama kegiatan (boleh disunting)', 'Pagu (Rp)', 'Status'].map(t => h('th', { text: t })))),
+    h('tbody', null, IMP.items.map(it => {
+      const cb = h('input', { type: 'checkbox', 'aria-label': 'Impor ' + it.kode, onchange: e => { it.on = e.target.checked; impRender(); } }); cb.checked = it.on;
+      const nm = h('input', { class: 'nm', value: it.nama, maxlength: 160, 'aria-label': 'Nama ' + it.kode, onchange: e => { it.nama = collapse(e.target.value); impRender(); } });
+      const st = impStatus(it, tahun);
+      return h('tr', null, h('td', null, cb), h('td', { text: it.kode }), h('td', null, nm), h('td', { class: 'num', text: rp(it.pagu) }), h('td', null, h('span', { class: 'tag ' + st, text: TAG[st] + (it.pagu === 0 ? ' · pagu 0 (nonaktif)' : '') })));
+    })),
+    h('tfoot', null, h('tr', null, h('td'), h('td'), h('td', { text: `Total ${on.length} kegiatan terpilih` }), h('td', { class: 'num', text: rp(tot) }), h('td'))))));
+  go.disabled = !on.length || !(tahun >= 2020 && tahun <= 2100) || on.some(i => !i.nama);
+}
+function impPick(name) {
+  IMP.cur = IMP.sheets.find(x => x.name === name); const r = extractRab(IMP.cur);
+  IMP.items = r.items; if (r.thn) $('im_tahun').value = String(r.thn);
+  $('im_info').textContent = r.items.length ? `${r.judul || IMP.cur.name}. Ditemukan ${r.items.length} kegiatan. Kegiatan di Master RAB yang tidak ada di file ini tidak diubah.` : 'Tidak ada baris kegiatan (kode A.1, B.1, dan seterusnya) di lembar ini. Pilih lembar lain.';
+  impRender();
+}
+async function impFile(file) {
+  IMP.items = []; impRender(); $('im_sheet').replaceChildren(); $('im_sheet').disabled = true; $('im_reset').hidden = !file;
+  if (!file) { $('im_info').textContent = ''; return; }
+  $('im_info').textContent = 'Membaca file...';
+  try {
+    const sh = await readWorkbook(await file.arrayBuffer()), cand = sh.map(x => ({ x, n: extractRab(x).items.length })).filter(c => c.n >= 2);
+    if (!cand.length) { $('im_info').textContent = 'Tidak ditemukan tabel RAB di file ini. Pastikan kolom NO berisi kode kegiatan (A.1, B.1, ...) dan kolom SUB TOTAL RINCIAN KEGIATAN terisi.'; return; }
+    IMP.sheets = cand.map(c => c.x);
+    const pref = cand.find(c => /blado/i.test(c.x.name)) || cand.sort((a, b) => b.n - a.n)[0];
+    $('im_sheet').replaceChildren(...cand.map(c => h('option', { value: c.x.name, text: `${c.x.name} (${c.n} kegiatan)` }))); $('im_sheet').value = pref.x.name; $('im_sheet').disabled = cand.length < 2;
+    impPick(pref.x.name);
+  } catch (e) { $('im_info').textContent = e.message || 'File tidak bisa dibaca.'; }
+}
+function initImpor() {
+  $('im_tahun').value = String(S.yr || new Date().getFullYear());
+  $('im_file').addEventListener('change', e => impFile(e.target.files[0]));
+  $('im_sheet').addEventListener('change', e => impPick(e.target.value));
+  $('im_tahun').addEventListener('input', impRender);
+  $('im_reset').addEventListener('click', () => { $('im_file').value = ''; impFile(null); });
+  $('im_go').addEventListener('click', async () => {
+    const tahun = +$('im_tahun').value, items = IMP.items.filter(i => i.on).map(i => ({ kode: i.kode, nama: i.nama, pagu: String(i.pagu) }));
+    if (!items.length) return;
+    if (!window.confirm(`Impor ${items.length} kegiatan RAB ke tahun ${tahun}? Nama dan pagu yang sudah ada akan disesuaikan dengan file.`)) return;
+    $('im_go').disabled = true;
+    try {
+      const r = await call('rabImpor', { tahun, items }); S.yr = tahun;
+      await load(true); toast(`Impor selesai: ${r.tambah} baru, ${r.ubah} diperbarui, ${r.tetap} tidak berubah.`);
+      $('im_file').value = ''; impFile(null);
+    } catch (e) { toast(e.message); impRender(); }
   });
 }
 
@@ -1192,7 +1329,7 @@ async function submitLogin(e) {
 
 /* ---------- mulai ---------- */
 async function boot() {
-  PR = [newRow(), newRow(), newRow(), newRow()]; initAdmin(); initBaru();
+  PR = [newRow(), newRow(), newRow(), newRow()]; initAdmin(); initBaru(); initImpor();
   $('form').addEventListener('submit', submitForm);
   $('p_more').addEventListener('click', () => { if (PR.length >= 15) { toast('Maksimal 15 petugas.'); return; } PR.push(newRow()); renderPetugas(); const c = $('pslots').querySelectorAll('select,input'); if (c.length) c[c.length - 1].focus(); });
   $('f_keg').addEventListener('change', onKeg);
