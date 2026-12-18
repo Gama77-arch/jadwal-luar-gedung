@@ -329,7 +329,8 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
   <section id="p-verif" role="tabpanel" hidden class="wrap" style="gap:18px">
     <div class="card">
       <div class="mhead"><div><h2>Verifikasi Pembayaran</h2><p class="sub small">Pagu baru berkurang setelah transaksi diverifikasi.</p></div>
-        <label class="f" for="vf_st" style="min-width:200px">Status<select id="vf_st"></select></label></div>
+        <div class="tools"><label class="f" for="vf_st" style="min-width:170px">Status<select id="vf_st"></select></label><label class="f" for="vf_keg" style="min-width:220px">Nama kegiatan<select id="vf_keg"></select></label></div></div>
+      <div class="row-actions" id="vf_bar" style="margin-top:12px" hidden><label class="chk" for="vf_all"><input type="checkbox" id="vf_all">Pilih semua yang menunggu</label><button class="btn primary" type="button" id="vf_bulk" disabled>Verifikasi terpilih</button><span class="small sub" id="vf_info"></span></div>
       <div id="vf_list" class="issues" style="margin-top:12px"></div>
     </div>
     <div class="card"><details><summary class="small" style="font-weight:700;cursor:pointer">Riwayat audit (60 terakhir)</summary><div id="vf_audit" style="margin-top:10px"></div></details></div>
@@ -446,7 +447,7 @@ const S = {
   auth: null, loading: false, dbError: null, dl: null,
   me: { id: null, name: '', isOwner: false, canEdit: false }, canWrite: null,
   cfg: null, cfgLoaded: false, docsLoaded: false, rows: [], users: [], kode: '', pinDefault: false,
-  ym: null, tab: 'isi', editing: null, prof: {}, hideEmpty: false, sel: null, A: null, rab: [], audit: [], yr: null, rabEdit: null
+  ym: null, tab: 'isi', editing: null, prof: {}, hideEmpty: false, sel: null, A: null, rab: [], audit: [], yr: null, rabEdit: null, vsel: new Set()
 };
 const cfgBulan = () => (S.cfg && S.cfg.bulan) || {};
 const monthKeys = () => Object.keys(cfgBulan()).sort().reverse();
@@ -963,7 +964,8 @@ function vCard(r) {
   else if (r.st === 'terverifikasi') b.push(vBtn(r, 'Koreksi', 'buka', { ask: 'Alasan koreksi (transaksi kembali ke menunggu):' }), vBtn(r, 'Batalkan', 'batal', { ask: 'Alasan pembatalan:' }));
   else if (r.st === 'ditolak') b.push(vBtn(r, 'Buka kembali', 'buka'), vBtn(r, 'Batalkan', 'batal', { ask: 'Alasan pembatalan:' }));
   else b.push(vBtn(r, 'Buka kembali', 'buka'));
-  return h('div', { class: 'vcard' },
+  const pick = r.st !== 'menunggu' ? null : h('label', { class: 'chk' }, h('input', { type: 'checkbox', disabled: over, checked: S.vsel.has(r.id) ? true : null, onchange: e => { if (e.target.checked) S.vsel.add(r.id); else S.vsel.delete(r.id); vBar(); } }), 'Pilih untuk verifikasi massal');
+  return h('div', { class: 'vcard' }, pick,
     h('div', { class: 'ttl' }, `${fmtDate(r.bulan, r.d)} · ${r.k} `, stChip(r)),
     h('div', { class: 'small sub', text: `Program: ${r.g || '-'} · Lokasi: ${r.lok || '-'} · Diinput oleh ${r.by}` }),
     h('ul', null, (r.h || []).map(x => h('li', null, `${x.n}: ${rp(x.h)}`))),
@@ -972,13 +974,29 @@ function vCard(r) {
     r.vc ? h('div', { class: 'small sub', text: `Catatan${r.vw ? ' (' + new Date(r.vw).toLocaleString('id-ID') + ')' : ''}: ${r.vc}` }) : null,
     h('div', { class: 'row-actions' }, b));
 }
+function vBar() {
+  const rows = [...S.vsel].map(id => S.rows.find(r => r.id === id)).filter(r => r && r.st === 'menunggu');
+  S.vsel = new Set(rows.map(r => r.id));
+  const by = {}; rows.forEach(r => { by[r.rab] = (by[r.rab] || 0) + r.total; });
+  const bad = Object.keys(by).map(rabOf).filter(rb => rb && by[rb.id] > rb.pagu - (rb.real || 0));
+  $('vf_bulk').disabled = !rows.length || bad.length > 0;
+  $('vf_bulk').textContent = `Verifikasi terpilih (${rows.length})`;
+  $('vf_info').textContent = !rows.length ? '' : bad.length ? `Melebihi sisa pagu: ${bad.map(x => x.nama).join(', ')}. Kurangi pilihan.` : `Total ${rp(rows.reduce((a, r) => a + r.total, 0))}`;
+  const cb = [...document.querySelectorAll('#vf_list input[type=checkbox]:not(:disabled)')];
+  $('vf_all').checked = cb.length > 0 && cb.every(c => c.checked);
+}
 function renderVerif() {
   if (!S.me.isOwner) return;
   const sel = $('vf_st'), had = sel.options.length > 0, cur = had ? sel.value : 'menunggu';
   sel.replaceChildren(h('option', { value: '', text: 'Semua status' }), ...['menunggu', 'terverifikasi', 'ditolak', 'dibatalkan'].map(k => h('option', { value: k, text: ST[k] })));
   sel.value = cur;
-  const list = S.rows.filter(r => r.bok && (!cur || r.st === cur)).sort((a, b) => a.bulan.localeCompare(b.bulan) || a.d - b.d);
+  const kgs = $('vf_keg'), kcur = kgs.value;
+  kgs.replaceChildren(h('option', { value: '', text: 'Semua kegiatan' }), ...S.rab.map(x => h('option', { value: x.id, text: `${x.nama} (${x.tahun})` })));
+  kgs.value = [...kgs.options].some(o => o.value === kcur) ? kcur : '';
+  const kg = kgs.value;
+  const list = S.rows.filter(r => r.bok && (!cur || r.st === cur) && (!kg || r.rab === kg)).sort((a, b) => a.bulan.localeCompare(b.bulan) || a.d - b.d);
   $('vf_list').replaceChildren(...(list.length ? list.map(vCard) : [emptyBox('Tidak ada transaksi', cur ? 'Tidak ada yang berstatus ' + ST[cur].toLowerCase() + '.' : '')]));
+  $('vf_bar').hidden = !list.some(r => r.st === 'menunggu'); vBar();
   const au = S.audit || [];
   $('vf_audit').replaceChildren(au.length ? h('div', { class: 'scroll tall' }, h('table', { class: 'jd' },
     h('thead', null, h('tr', null, ['Waktu', 'Pelaku', 'Aksi', 'Ref', 'Rincian'].map(t => h('th', { text: t })))),
@@ -1027,6 +1045,18 @@ function renderRab() {
 function initBaru() {
   for (const el of document.querySelectorAll('select.yr')) el.addEventListener('change', e => { S.yr = +e.target.value; if (!S.rabEdit) $('rb_tahun').value = String(S.yr); renderPagu(); renderMon(); renderRab(); });
   $('vf_st').addEventListener('change', renderVerif);
+  $('vf_keg').addEventListener('change', renderVerif);
+  $('vf_all').addEventListener('change', e => { const on = e.target.checked; document.querySelectorAll('#vf_list input[type=checkbox]:not(:disabled)').forEach(c => { c.checked = on; c.dispatchEvent(new Event('change')); }); });
+  $('vf_bulk').addEventListener('click', async () => {
+    const rows = [...S.vsel].map(id => S.rows.find(r => r.id === id)).filter(Boolean).sort((a, b) => a.bulan.localeCompare(b.bulan) || a.d - b.d);
+    if (!rows.length) return;
+    if (!window.confirm(`Verifikasi ${rows.length} transaksi, total ${rp(rows.reduce((a, r) => a + r.total, 0))}?`)) return;
+    const cat = window.prompt('Catatan verifikasi untuk semua (boleh kosong):', ''); if (cat == null) return;
+    $('vf_bulk').disabled = true; let ok = 0, err = null;
+    for (const r of rows) { try { await call('verif', { id: r.id, aksi: 'verifikasi', cat: cat.trim() }); ok++; S.vsel.delete(r.id); } catch (e) { err = `${fmtDate(r.bulan, r.d)}: ${e.message}`; break; } }
+    await load(true);
+    toast(err ? `${ok} berhasil. Berhenti di ${err}` : `${ok} transaksi diverifikasi.`);
+  });
   $('pg_dl').addEventListener('click', () => saveBlob(paguXlsx(), `Rekap_Pagu_RAB_${S.yr}.xlsx`));
   $('rb_cancel').addEventListener('click', rabReset);
   $('rb_form').addEventListener('submit', async e => {
