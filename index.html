@@ -203,6 +203,33 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
 @keyframes bob{50%{transform:translateY(-5px)}}
 @keyframes rip{from{transform:scale(0);opacity:.5}to{transform:scale(4);opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+
+/* ---------- RAB, honor, verifikasi ---------- */
+.pl{display:flex;flex-direction:column;gap:10px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.prow.bok{grid-template-columns:minmax(0,1fr) auto auto}
+.prow select,.prow input{width:100%}
+.hon{display:flex;align-items:center;gap:6px}
+.hv{min-width:5.6rem;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+@media (max-width:520px){.prow.bok{grid-template-columns:minmax(0,1fr) auto}.prow.bok>:first-child{grid-column:1/-1}.prow.bok .hon{justify-self:start}}
+.htot{font-weight:700;font-variant-numeric:tabular-nums}
+.st{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.st.none{background:var(--sun);color:var(--muted)}
+.st.menunggu{background:var(--warn-soft);color:var(--warn)}
+.st.terverifikasi{background:var(--good-soft);color:var(--good)}
+.st.ditolak{background:var(--bad-soft);color:var(--bad)}
+.st.dibatalkan{background:var(--line);color:var(--muted);text-decoration:line-through}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot2{font-weight:700}
+.jd tfoot td{padding:8px 10px;background:var(--bg);font-weight:700}
+.vcard{border-radius:16px;box-shadow:var(--mini);padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.vcard .ttl{font-weight:600;overflow-wrap:anywhere}
+.vcard ul{margin:0;padding-left:18px;font-size:.92rem}
+.vsum{font-size:.9rem;font-weight:600}
+.bar{height:8px;border-radius:99px;box-shadow:var(--inset);min-width:80px}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--grad)}
+.stat .v.rpv{font-size:1.1rem;overflow-wrap:anywhere}
+.filters label.f{min-width:150px;flex:1}
 </style>
 </head><body>
 
@@ -250,12 +277,14 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
         <label class="f" for="f_prog">Program<input id="f_prog" list="proglist" maxlength="40" placeholder="Contoh: Imunisasi, KIA, Gizi"><datalist id="proglist"></datalist></label>
         <div class="g3">
           <label class="f" for="f_tgl">Tanggal<select id="f_tgl"></select></label>
-          <label class="f" for="f_keg">Nama kegiatan<input id="f_keg" maxlength="160" placeholder="Contoh: Posyandu ILP Ds. Blado"></label>
+          <label class="f" for="f_keg">Nama kegiatan<select id="f_keg"></select></label>
+          <label class="f" for="f_ket" id="f_ket_l" hidden>Keterangan kegiatan (opsional)<input id="f_ket" maxlength="160" placeholder="Contoh: Posyandu ILP Ds. Blado"></label>
+          <label class="f" for="f_lok">Lokasi kegiatan<input id="f_lok" maxlength="120" placeholder="Contoh: Balai Desa Blado"></label>
         </div>
         <div>
           <div class="small" style="font-weight:600;margin-bottom:4px">Petugas</div>
-          <div class="g4" id="pslots"></div>
-          <div class="row-actions" style="margin-top:8px"><button class="btn small" type="button" id="p_more">+ Tambah petugas</button><button class="btn small" type="button" id="p_less" hidden>− Kurangi</button><span class="small sub" id="pcount"></span></div>
+          <div class="pl" id="pslots"></div>
+          <div class="row-actions" style="margin-top:8px"><button class="btn small" type="button" id="p_more">+ Tambah petugas</button><span class="htot" id="htotal" hidden></span></div>
         </div>
         <label class="f" for="f_kader">Kader (tidak dihitung di matriks)<input id="f_kader" maxlength="200" placeholder="Boleh dikosongkan"></label>
         <div id="warn"></div>
@@ -287,6 +316,66 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
   <section id="p-matriks" role="tabpanel" hidden class="wrap" style="gap:18px">
     <div class="card issues" id="issues"></div>
     <div class="card" id="mxcard"></div>
+  </section>
+
+  <section id="p-pagu" role="tabpanel" hidden class="wrap" style="gap:18px">
+    <div class="card">
+      <div class="mhead"><div><h2>Rekap Pagu RAB</h2><p class="sub small">Pagu tahunan kegiatan BOK. Hanya untuk dilihat dan diunduh.</p></div>
+        <div class="tools"><label class="f" for="pg_thn" style="min-width:110px">Tahun<select id="pg_thn" class="yr"></select></label><button class="btn primary" type="button" id="pg_dl">Download Rekap Pagu RAB Excel</button></div></div>
+      <div id="pg_tbl" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section id="p-verif" role="tabpanel" hidden class="wrap" style="gap:18px">
+    <div class="card">
+      <div class="mhead"><div><h2>Verifikasi Pembayaran</h2><p class="sub small">Pagu baru berkurang setelah transaksi diverifikasi.</p></div>
+        <label class="f" for="vf_st" style="min-width:200px">Status<select id="vf_st"></select></label></div>
+      <div id="vf_list" class="issues" style="margin-top:12px"></div>
+    </div>
+    <div class="card"><details><summary class="small" style="font-weight:700;cursor:pointer">Riwayat audit (60 terakhir)</summary><div id="vf_audit" style="margin-top:10px"></div></details></div>
+  </section>
+
+  <section id="p-mon" role="tabpanel" hidden class="wrap" style="gap:18px">
+    <div class="card">
+      <div class="mhead"><div><h2>Monitoring RAB</h2><p class="sub small">Realisasi hanya menghitung transaksi terverifikasi.</p></div>
+        <label class="f" for="mo_thn" style="min-width:110px">Tahun<select id="mo_thn" class="yr"></select></label></div>
+      <div class="stats" id="mo_stats" style="margin-top:12px"></div>
+    </div>
+    <div class="card"><h2>Pagu, realisasi, dan sisa per kegiatan</h2><div id="mo_tbl" style="margin-top:12px"></div></div>
+  </section>
+
+  <section id="p-rab" role="tabpanel" hidden class="wrap" style="gap:18px">
+    <div class="card">
+      <h2 id="rb_title">Tambah kegiatan RAB</h2>
+      <form class="form" id="rb_form" autocomplete="off" style="margin-top:12px">
+        <label class="f" for="rb_nama">Nama kegiatan<input id="rb_nama" maxlength="160" placeholder="Sesuai nomenklatur RAB"></label>
+        <div class="g2">
+          <label class="f" for="rb_tahun">Tahun anggaran<input id="rb_tahun" type="number" min="2020" max="2100"></label>
+          <label class="f" for="rb_pagu">Pagu tahunan (Rp)<input id="rb_pagu" inputmode="numeric" maxlength="16" placeholder="Contoh: 10000000"></label>
+        </div>
+        <div class="row-actions"><button class="btn primary" type="submit" id="rb_save">Simpan kegiatan RAB</button><button class="btn" type="button" id="rb_cancel" hidden>Batal ubah</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <div class="mhead"><h2>Master RAB</h2><label class="f" for="rb_thn" style="min-width:110px">Tahun<select id="rb_thn" class="yr"></select></label></div>
+      <div id="rb_tbl" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section id="p-rekap" role="tabpanel" hidden class="wrap" style="gap:18px">
+    <div class="card">
+      <div class="mhead"><div><h2>Rekap Kegiatan dan Keuangan</h2><p class="sub small">Atur filter lalu unduh. Bulan kosong berarti seluruh tahun.</p></div><button class="btn primary" type="button" id="rk_dl">Unduh rekap (Excel)</button></div>
+      <div class="filters">
+        <label class="f" for="rk_thn">Tahun<select id="rk_thn" class="yr"></select></label>
+        <label class="f" for="rk_bln">Bulan<select id="rk_bln"></select></label>
+        <label class="f" for="rk_keg">Nama kegiatan<select id="rk_keg"></select></label>
+        <label class="f" for="rk_prog">Program<select id="rk_prog"></select></label>
+        <label class="f" for="rk_st">Status verifikasi<select id="rk_st"></select></label>
+        <label class="f" for="rk_pet">Petugas<select id="rk_pet"></select></label>
+      </div>
+      <p class="sub small" id="rk_sum"></p>
+      <div id="rk_tbl" style="margin-top:8px"></div>
+    </div>
   </section>
 
   <section id="p-admin" role="tabpanel" hidden class="wrap" style="gap:18px">
@@ -373,7 +462,7 @@ const S = {
   auth: null, loading: false, dbError: null, dl: null,
   me: { id: null, name: '', isOwner: false, canEdit: false }, canWrite: null,
   cfg: null, cfgLoaded: false, docsLoaded: false, rows: [], users: [], kode: '', pinDefault: false,
-  ym: null, tab: 'isi', editing: null, prof: {}, hideEmpty: false, sel: null, A: null
+  ym: null, tab: 'isi', editing: null, prof: {}, hideEmpty: false, sel: null, A: null, rab: [], audit: [], yr: null, rabEdit: null
 };
 const cfgBulan = () => (S.cfg && S.cfg.bulan) || {};
 const monthKeys = () => Object.keys(cfgBulan()).sort().reverse();
@@ -382,7 +471,7 @@ const petugasList = () => ((S.cfg && S.cfg.petugas) || []).map(collapse).filter(
 
 /* ---------- data bulan ---------- */
 function monthRows() {
-  const out = S.rows.filter(r => r.bulan === S.ym).map(r => ({ i: r.id, m: r.bulan, d: r.d, k: r.k, g: r.g, p: r.p, c: r.c, t: r.t, uid: r.by, by: r.by || 'Tanpa nama' }));
+  const out = S.rows.filter(r => r.bulan === S.ym).map(r => ({ i: r.id, id: r.id, lok: r.lok || '', rab: r.rab || null, bok: !!r.bok, st: r.st || 'none', tot: r.total || 0, h: r.h, vc: r.vc || '', m: r.bulan, d: r.d, k: r.k, g: r.g, p: r.p, c: r.c, t: r.t, uid: r.by, by: r.by || 'Tanpa nama' }));
   out.sort((a, b) => a.d - b.d || (a.t || 0) - (b.t || 0));
   return out;
 }
@@ -423,7 +512,7 @@ function applyLoad(r) {
   S.me = { id: r.me.nama, name: r.me.nama, isOwner: !!r.me.admin, canEdit: !!r.me.admin };
   S.cfg = { petugas: r.petugas || [], bulan: Object.fromEntries((r.bulan || []).map(b => [b.ym, { terkunci: !!b.terkunci }])), aktif: r.cfg.aktif,
     puskesmas: r.cfg.puskesmas, kota: r.cfg.kota, jabatan: r.cfg.jabatan, kepala: r.cfg.kepala, nip: r.cfg.nip, tglTtd: r.cfg.tglTtd };
-  S.rows = r.rows || []; S.users = r.users || []; S.kode = r.cfg.kode || ''; S.pinDefault = !!r.cfg.pinDefault;
+  S.rows = r.rows || []; S.users = r.users || []; S.rab = r.rab || []; S.audit = r.audit || []; S.kode = r.cfg.kode || ''; S.pinDefault = !!r.cfg.pinDefault;
   S.cfgLoaded = S.docsLoaded = true; S.dbError = null;
   if (!S.ym || !S.cfg.bulan[S.ym]) S.ym = r.ym || null;
 }
@@ -441,7 +530,7 @@ async function act(action, payload, okMsg) {
 const errMsg = e => (e && e.message) || 'Gagal menyimpan.';
 /* ---------- izin ---------- */
 const canAddNow = () => !!S.me.id && S.canWrite !== false && !!S.ym && (!isLocked(S.ym) || S.me.isOwner);
-const canEditRow = r => !!S.me.id && S.canWrite !== false && (S.me.isOwner || (!isLocked(S.ym) && r.uid === S.me.id));
+const canEditRow = r => !!S.me.id && S.canWrite !== false && r.st !== 'terverifikasi' && (S.me.isOwner || (!isLocked(S.ym) && r.uid === S.me.id && r.st !== 'dibatalkan'));
 
 /* ---------- header ---------- */
 function renderHeader() {
@@ -468,39 +557,77 @@ function renderNotice() {
 
 /* ---------- tab ---------- */
 function renderTabs(A) {
-  const tabs = [['isi', 'Isi kegiatan'], ['jadwal', 'Jadwal lengkap'], ['matriks', 'Matriks dan bentrok']];
-  if (S.me.canEdit) tabs.push(['admin', 'Admin']);
+  const tabs = [['isi', 'Isi kegiatan'], ['jadwal', 'Jadwal lengkap'], ['matriks', 'Matriks dan bentrok'], ['pagu', 'Rekap Pagu RAB']];
+  if (S.me.canEdit) tabs.push(['verif', 'Verifikasi Pembayaran'], ['mon', 'Monitoring RAB'], ['rab', 'Manajemen RAB'], ['rekap', 'Rekap Keuangan'], ['admin', 'Admin']);
   if (!tabs.some(t => t[0] === S.tab)) S.tab = 'isi';
   const nav = $('tabs'); nav.replaceChildren(...tabs.map(([k, label]) =>
     h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; renderTabs(A); } },
-      label, k === 'matriks' && A && A.conflicts.length ? h('span', { class: 'n', text: String(A.conflicts.length) }) : null)));
-  for (const k of ['isi', 'jadwal', 'matriks', 'admin']) { const p = $('p-' + k); if (p) p.hidden = S.tab !== k; }
+      label, tabBadge(k, A))));
+  for (const k of ['isi', 'jadwal', 'matriks', 'pagu', 'verif', 'mon', 'rab', 'rekap', 'admin']) { const p = $('p-' + k); if (p) p.hidden = S.tab !== k; }
 }
 
 /* ---------- formulir ---------- */
+/* ---------- formulir (RAB, lokasi, honor per petugas) ---------- */
+const LAIN = '__lain', STEP = 50000;
+const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+const ST = { none: 'Non-BOK', menunggu: 'Menunggu verifikasi', terverifikasi: 'Terverifikasi', ditolak: 'Ditolak, perlu koreksi', dibatalkan: 'Dibatalkan' };
+const stChip = r => h('span', { class: 'st ' + (r.st || 'none'), text: ST[r.st || 'none'] });
+const kegCell = r => h('div', null, r.k, r.lok ? h('div', { class: 'kader', text: 'Lokasi: ' + r.lok }) : null);
+const yrOf = ym => +String(ym).slice(0, 4);
+let PR = [];
+const newRow = () => ({ n: '', h: STEP });
+const mode = () => { const v = $('f_keg').value; return !v ? null : v === LAIN ? 'lain' : 'bok'; };
 function getForm() {
-  return { prog: collapse($('f_prog').value), d: parseInt($('f_tgl').value, 10) || 0, k: collapse($('f_keg').value),
-    p: slots().map(s => collapse(s.value)).filter(Boolean), kader: collapse($('f_kader').value) };
+  const m = mode(), rows = PR.map(r => ({ n: collapse(r.n), h: r.h })).filter(r => r.n);
+  return { prog: collapse($('f_prog').value), d: parseInt($('f_tgl').value, 10) || 0, m, rab: m === 'bok' ? $('f_keg').value : '',
+    ket: collapse($('f_ket').value), lok: collapse($('f_lok').value), p: rows.map(r => r.n), h: rows, kader: collapse($('f_kader').value) };
 }
-const slots = () => [...$('pslots').querySelectorAll('select')];
-function setSlotCount(n) {
-  n = Math.max(4, Math.min(15, n));
-  const box = $('pslots');
-  while (box.children.length < n) { const i = box.children.length + 1; box.append(h('label', { class: 'f', for: 'f_p' + i }, `Petugas ${i}`, h('select', { id: 'f_p' + i, onchange: renderWarn }))); }
-  while (box.children.length > n) box.lastChild.remove();
-  $('p_less').hidden = box.children.length <= 4; $('p_more').hidden = box.children.length >= 15;
-  $('pcount').textContent = box.children.length > 4 ? `${box.children.length} kolom petugas` : '';
-  fillPetugasOptions();
+function fillKegOptions(want) {
+  const s = $('f_keg'), cur = want === undefined ? s.value : want, yr = S.ym ? yrOf(S.ym) : 0;
+  const list = S.rab.filter(x => x.tahun === yr && x.aktif);
+  if (cur && cur !== LAIN && !list.some(x => x.id === cur)) { const o = S.rab.find(x => x.id === cur); if (o) list.push(o); }
+  s.replaceChildren(h('option', { value: '', text: 'Pilih kegiatan' }), ...list.map(x => h('option', { value: x.id, text: x.nama })), h('option', { value: LAIN, text: 'Kegiatan Lainnya' }));
+  s.value = [...s.options].some(o => o.value === cur) ? cur : '';
 }
-function buildSlots() { setSlotCount(4); }
-function fillPetugasOptions() {
-  const list = petugasList();
-  for (const s of slots()) {
-    const cur = s.value;
-    s.replaceChildren(h('option', { value: '', text: '(kosong)' }), ...list.map(n => h('option', { value: n, text: n })));
-    if (cur && !list.includes(cur)) s.append(h('option', { value: cur, text: cur + ' (tidak ada di daftar)' }));
-    s.value = cur;
-  }
+function upd() {
+  $('htotal').textContent = 'Total honor kegiatan: ' + rp(PR.filter(r => collapse(r.n)).reduce((a, r) => a + r.h, 0));
+  renderWarn();
+}
+function renderPetugas() {
+  const m = mode(), box = $('pslots'), master = petugasList();
+  box.parentElement.hidden = !m; $('f_ket_l').hidden = m !== 'lain'; $('htotal').hidden = m !== 'bok';
+  box.replaceChildren(...PR.map((r, i) => {
+    let name;
+    if (m === 'bok') {
+      name = h('select', { 'aria-label': `Petugas ${i + 1}`, onchange: e => { r.n = e.target.value; upd(); } },
+        h('option', { value: '', text: '(pilih petugas)' }), ...master.map(n => h('option', { value: n, text: n })),
+        r.n && !master.includes(r.n) ? h('option', { value: r.n, text: r.n + ' (tidak ada di daftar)' }) : null);
+      name.value = r.n;
+    } else name = h('input', { value: r.n, maxlength: 80, placeholder: `Nama petugas ${i + 1}`, 'aria-label': `Petugas ${i + 1}`, oninput: e => { r.n = e.target.value; renderWarn(); } });
+    let hon = null;
+    if (m === 'bok') {
+      const hv = h('span', { class: 'hv', text: rp(r.h) });
+      const min = h('button', { class: 'btn small', type: 'button', 'aria-label': `Kurangi honor ${rp(STEP)}`, disabled: r.h <= 0, onclick: () => { r.h = Math.max(0, r.h - STEP); hv.textContent = rp(r.h); min.disabled = r.h <= 0; upd(); } }, '−');
+      const plus = h('button', { class: 'btn small', type: 'button', 'aria-label': `Tambah honor ${rp(STEP)}`, onclick: () => { r.h += STEP; hv.textContent = rp(r.h); min.disabled = false; upd(); } }, '+');
+      hon = h('div', { class: 'hon' }, min, hv, plus);
+    }
+    const del = h('button', { class: 'btn small', type: 'button', 'aria-label': `Hapus petugas ${i + 1}`, onclick: () => { PR.splice(i, 1); if (!PR.length) PR.push(newRow()); renderPetugas(); } }, 'Hapus');
+    return h('div', { class: 'prow' + (m === 'bok' ? ' bok' : '') }, name, hon, del);
+  }));
+  upd();
+  if (!formEnabled()) box.querySelectorAll('input,select,button').forEach(el => { el.disabled = true; });
+}
+const onKeg = () => { renderPetugas(); };
+const tabBadge = (k, A) => {
+  const n = k === 'matriks' ? (A ? A.conflicts.length : 0) : k === 'verif' ? S.rows.filter(r => r.st === 'menunggu').length : 0;
+  return n ? h('span', { class: 'n', text: String(n) }) : null;
+};
+function armBtn(btn, label, fn) {
+  let armed = false, t;
+  btn.addEventListener('click', () => {
+    if (!armed) { armed = true; btn.textContent = 'Yakin?'; btn.classList.add('danger'); t = setTimeout(() => { armed = false; btn.textContent = label; btn.classList.remove('danger'); }, 3500); }
+    else { clearTimeout(t); fn(); }
+  });
 }
 function fillDayOptions() {
   const s = $('f_tgl'), cur = s.value;
@@ -546,19 +673,22 @@ function renderWarn() {
 }
 function resetForm(keep) {
   S.editing = null;
-  $('f_keg').value = ''; $('f_kader').value = ''; setSlotCount(4); slots().forEach(s => { s.value = ''; });
+  $('f_keg').value = ''; $('f_ket').value = ''; $('f_lok').value = ''; $('f_kader').value = '';
+  PR = [newRow(), newRow(), newRow(), newRow()];
   if (!keep) { $('f_tgl').value = ''; $('f_prog').value = ''; }
-  applyFormState(); renderWarn();
+  applyFormState(); renderPetugas();
 }
 function loadIntoForm(r, asCopy) {
   S.tab = 'isi';
   if (S.ym !== r.m) { S.ym = r.m; refresh(); }
   S.editing = asCopy ? null : { uid: r.uid, id: r.id };
-  fillDayOptions(); fillPetugasOptions();
-  $('f_tgl').value = String(r.d); $('f_keg').value = r.k || ''; $('f_prog').value = r.g || ''; $('f_kader').value = r.c || '';
-  setSlotCount((r.p || []).length);
-  slots().forEach((s, i) => { const n = (r.p || [])[i] || ''; if (n && ![...s.options].some(o => o.value === n)) s.append(h('option', { value: n, text: n })); s.value = n; });
-  applyFormState(); renderWarn(); renderTabs(S.A);
+  fillDayOptions(); fillKegOptions(r.bok ? r.rab : LAIN);
+  $('f_tgl').value = String(r.d); $('f_prog').value = r.g || ''; $('f_kader').value = r.c || ''; $('f_lok').value = r.lok || '';
+  $('f_ket').value = !r.bok && r.k !== 'Kegiatan Lainnya' ? r.k : '';
+  const hm = new Map((r.h || []).map(x => [String(x.n).toLowerCase(), x.h]));
+  PR = (r.p || []).map(n => ({ n, h: hm.has(n.toLowerCase()) ? hm.get(n.toLowerCase()) : STEP }));
+  while (PR.length < 4) PR.push(newRow());
+  applyFormState(); renderPetugas(); renderTabs(S.A);
   $('formcard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function submitForm(e) {
@@ -566,13 +696,16 @@ async function submitForm(e) {
   if (!canAddNow() && !S.editing) return;
   const f = getForm();
   if (!f.d) { toast('Pilih tanggal kegiatan.'); $('f_tgl').focus(); return; }
-  if (!f.k) { toast('Isi nama kegiatan.'); $('f_keg').focus(); return; }
+  if (!f.m) { toast('Pilih nama kegiatan.'); $('f_keg').focus(); return; }
+  if (!f.lok) { toast('Isi lokasi kegiatan.'); $('f_lok').focus(); return; }
+  if (f.m === 'bok' && !f.p.length) { toast('Pilih minimal satu petugas.'); return; }
   if (dupMsgs(f).length) { renderWarn(); toast('Tidak bisa disimpan: ada petugas ganda di hari yang sama.'); return; }
   const btn = $('save'); btn.disabled = true;
   const ed = S.editing;
-  const ok = await act('simpan', { ym: S.ym, id: ed ? ed.id : null, d: f.d, k: f.k, g: f.prog, p: f.p, c: f.kader }, ed ? 'Perubahan tersimpan.' : 'Kegiatan tersimpan.');
+  const ok = await act('simpan', { ym: S.ym, id: ed ? ed.id : null, d: f.d, g: f.prog, lokasi: f.lok, rab: f.rab, k: f.ket, p: f.p, h: f.m === 'bok' ? f.h : [], c: f.kader },
+    ed ? 'Perubahan tersimpan.' : f.m === 'bok' ? 'Kegiatan tersimpan. Menunggu verifikasi admin.' : 'Kegiatan tersimpan.');
   if (ok) resetForm(true);
-  btn.disabled = false; applyFormState();
+  btn.disabled = false; applyFormState(); renderPetugas();
 }
 async function removeRow(r) {
   const ok = await act('hapus', { id: r.i }, 'Kegiatan dihapus.');
@@ -606,9 +739,11 @@ function renderMine(A) {
   $('minfo').textContent = S.ym ? `${ymLabel(S.ym)} · ${mine.length} kegiatan` : '';
   if (!mine.length) { box.append(h('div', { class: 'empty' }, h('b', { text: 'Belum ada kegiatan dari Anda' }), S.ym ? 'Isi formulir di atas. Kegiatan yang Anda simpan muncul di sini.' : 'Menunggu bulan dibuka.')); return; }
   box.append(h('div', { class: 'scroll' }, h('table', { class: 'jd' },
-    h('thead', null, h('tr', null, ['Tanggal', 'Kegiatan', 'Petugas', 'Kader', ''].map(t => h('th', { text: t })))),
+    h('thead', null, h('tr', null, ['Tanggal', 'Kegiatan', 'Petugas', 'Kader', 'Honor / status', ''].map(t => h('th', { text: t })))),
     h('tbody', null, mine.map(r => { const { names, acts } = rowEl(r, A);
-      return h('tr', null, h('td', { class: 'dt', text: `${HARI3[dowOf(S.ym, r.d)]}, ${r.d}` }), h('td', { text: r.k }), h('td', null, names), h('td', { class: 'kader', text: r.c || '' }), h('td', null, acts)); })))));
+      return h('tr', null, h('td', { class: 'dt', text: `${HARI3[dowOf(S.ym, r.d)]}, ${r.d}` }), h('td', null, kegCell(r)), h('td', null, names), h('td', { class: 'kader', text: r.c || '' }),
+        h('td', null, r.bok ? h('div', { class: 'hv', text: rp(r.tot) }) : null, stChip(r),
+          r.vc && (r.st === 'ditolak' || r.st === 'dibatalkan') ? h('div', { class: 'kader', text: 'Catatan admin: ' + r.vc }) : null), h('td', null, acts)); })))));
 }
 function renderAll(A) {
   const box = $('all'), sel = $('flt_prog'), cur = sel.value;
@@ -626,8 +761,8 @@ function renderAll(A) {
     h('thead', null, h('tr', null, ['Tanggal', 'Kegiatan', 'Petugas', 'Kader', 'Program · pengisi', ''].map(t => h('th', { text: t })))),
     h('tbody', null, rows.map(r => { const { names, acts } = rowEl(r, A), same = r.d === prev; prev = r.d;
       return h('tr', { class: (same ? 'same ' : '') + (dowOf(S.ym, r.d) === 0 ? 'sun' : '') },
-        h('td', { class: 'dt', text: `${HARI3[dowOf(S.ym, r.d)]}, ${r.d}` }), h('td', { text: r.k }), h('td', null, names), h('td', { class: 'kader', text: r.c || '' }),
-        h('td', { class: 'who', text: [r.g, r.by].filter(Boolean).join(' · ') }), h('td', null, acts)); })))));
+        h('td', { class: 'dt', text: `${HARI3[dowOf(S.ym, r.d)]}, ${r.d}` }), h('td', null, kegCell(r)), h('td', null, names), h('td', { class: 'kader', text: r.c || '' }),
+        h('td', { class: 'who' }, [r.g, r.by].filter(Boolean).join(' · '), ' ', r.bok ? stChip(r) : null), h('td', null, acts)); })))));
 }
 
 /* ---------- matriks ---------- */
@@ -702,7 +837,7 @@ function zip(files) {
 const xe = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function colName(n) { let s = ''; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; }
 /* gaya: 0 biasa,1 judul,2 header,3 header minggu,4 header bentrok,5 nama,6 tengah,7 bentrok,8 total,9 minggu kosong,10 label,11 teks bungkus,12 catatan,13 isi 1,14 bungkus merah,15 judul tengah */
-const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="6"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF595959"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFB42318"/><name val="Arial"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD92D20"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEEC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCF0EA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD3D9D7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE4E1"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFC8C5"/></left><right style="thin"><color rgb="FFBFC8C5"/></right><top style="thin"><color rgb="FFBFC8C5"/></top><bottom style="thin"><color rgb="FFBFC8C5"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="16"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>`;
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="6"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF595959"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFB42318"/><name val="Arial"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD92D20"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEEC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCF0EA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD3D9D7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE4E1"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFC8C5"/></left><right style="thin"><color rgb="FFBFC8C5"/></right><top style="thin"><color rgb="FFBFC8C5"/></top><bottom style="thin"><color rgb="FFBFC8C5"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="18"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="3" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs></styleSheet>`;
 function sheetXml(rows, widths, freeze, merges) {
   let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">';
   if (freeze) x += `<pane xSplit="${freeze.x}" ySplit="${freeze.y}" topLeftCell="${colName(freeze.x + 1)}${freeze.y + 1}" activePane="${freeze.x ? 'bottomRight' : 'bottomLeft'}" state="frozen"/>`;
@@ -743,7 +878,7 @@ function buildXlsx(A) {
       for (let k = 0; k < Math.max(1, ps.length); k += 4) chunks.push(ps.slice(k, k + 4));
       chunks.forEach((ch, ci) => {
         const first = ci === 0;
-        const cells = [{ c: 1, v: i === 0 && first ? d : null, s: 6 }, { c: 2, v: first ? `${pad2(d)} ${mName} ${y}` : null, s: 6 }, { c: 3, v: first ? x.k : null, s: 11 }];
+        const cells = [{ c: 1, v: i === 0 && first ? d : null, s: 6 }, { c: 2, v: first ? `${pad2(d)} ${mName} ${y}` : null, s: 6 }, { c: 3, v: first ? (x.lok ? x.k + '\nLokasi: ' + x.lok : x.k) : null, s: 11 }];
         for (let k = 0; k < 4; k++) { const n = ch[k]; cells.push({ c: 4 + k, v: n || null, s: n && isDup(A, n, d) ? 14 : 11 }); }
         cells.push({ c: 8, v: first ? (x.c || null) : null, s: 11 });
         R.push({ r, cells }); r++;
@@ -777,23 +912,206 @@ function buildXlsx(A) {
   if (!conflicts.length) C.push({ r: 2, cells: [{ c: 1, v: 'Tidak ada bentrok.', s: 0 }] });
   conflicts.forEach((cf, i) => C.push({ r: i + 2, cells: [{ c: 1, v: fmtDate(ym, cf.day), s: 11 }, { c: 2, v: cf.person, s: 11 }, { c: 3, v: cf.items.map(it => `${it.text} (${[it.prog, 'diisi ' + it.by].filter(Boolean).join(', ')})`).join('\n'), s: 11 }] }));
   const s3 = sheetXml(C, { 1: 26, 2: 36, 3: 90 }, { x: 0, y: 1 });
-  const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + [1, 2, 3].map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
-  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
-  const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xe(mName)}" sheetId="1" r:id="rId1"/><sheet name="${xe('Matriks ' + mName)}" sheetId="2" r:id="rId2"/><sheet name="Bentrok" sheetId="3" r:id="rId3"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>`;
-  const wrels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + [1, 2, 3].map(i => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('') + '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
-  return zip([{ name: '[Content_Types].xml', data: ct }, { name: '_rels/.rels', data: rels }, { name: 'xl/workbook.xml', data: wb }, { name: 'xl/_rels/workbook.xml.rels', data: wrels },
-    { name: 'xl/styles.xml', data: STYLES }, { name: 'xl/worksheets/sheet1.xml', data: s1 }, { name: 'xl/worksheets/sheet2.xml', data: s2 }, { name: 'xl/worksheets/sheet3.xml', data: s3 }]);
+  return pack([{ name: mName, xml: s1 }, { name: 'Matriks ' + mName, xml: s2 }, { name: 'Bentrok', xml: s3 }]);
 }
-async function download(A) {
-  if (!S.me.isOwner) { toast('Unduh Excel hanya untuk admin.'); return; }
-  const blob = buildXlsx(A), { y, m } = ymParts(S.ym), name = `Jadwal_${BULAN[m]}_${y}.xlsx`;
+function pack(sheets) {
+  const n = sheets.length, idx = sheets.map((_, i) => i + 1);
+  const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + idx.map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((x, i) => `<sheet name="${xe(x.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`;
+  const wrels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + idx.map(i => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('') + `<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  return zip([{ name: '[Content_Types].xml', data: ct }, { name: '_rels/.rels', data: rels }, { name: 'xl/workbook.xml', data: wb }, { name: 'xl/_rels/workbook.xml.rels', data: wrels },
+    { name: 'xl/styles.xml', data: STYLES }, ...sheets.map((x, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: x.xml }))]);
+}
+/* tabel sederhana: judul, catatan, header, baris; num = kolom berformat angka ribuan; total = baris jumlah */
+function tabel({ judul, sub, head, rows, widths, num = [], total }) {
+  const R = [{ r: 1, cells: [{ c: 1, v: judul, s: 1 }] }, { r: 2, cells: [{ c: 1, v: sub, s: 12 }] }, { r: 4, cells: head.map((t, i) => ({ c: i + 1, v: t, s: 2 })) }];
+  rows.forEach((row, i) => R.push({ r: 5 + i, cells: row.map((v, j) => ({ c: j + 1, v, s: num.includes(j + 1) ? 16 : 11 })) }));
+  if (total) {
+    const r = 5 + rows.length, cells = head.map((_, j) => ({ c: j + 1, s: 10 }));
+    cells[(total.lc || 1) - 1] = { c: total.lc || 1, v: total.label, s: 10 };
+    for (const c of total.cols) { const L = colName(c); cells[c - 1] = { c, v: rows.reduce((a, x) => a + (x[c - 1] || 0), 0), f: rows.length ? `SUM(${L}5:${L}${r - 1})` : null, s: 17 }; }
+    R.push({ r, cells });
+  }
+  const w = {}; widths.forEach((x, i) => { w[i + 1] = x; });
+  return sheetXml(R, w, { x: 0, y: 4 });
+}
+async function saveBlob(blob, name) {
   if (!S.dl) {
     try { const u = URL.createObjectURL(blob), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('File Excel diunduh.'); }
-    catch (e) { toast('Unduhan tidak didukung di sini. Pakai "Salin tabel" lalu tempel di Excel.'); }
+    catch (e) { toast('Unduhan tidak didukung di sini. Buka di browser.'); }
     return;
   }
   try { await S.dl.save({ filename: name, data: blob }); toast('File Excel siap disimpan.'); }
-  catch (e) { if (e && e.code === 'declined') return; toast(e && e.code === 'host_unavailable' ? 'Aplikasi ini belum bisa menyimpan file. Buka di browser komputer.' : 'Gagal menyimpan. Coba "Salin tabel" lalu tempel di Excel.'); }
+  catch (e) { if (e && e.code === 'declined') return; toast(e && e.code === 'host_unavailable' ? 'Aplikasi ini belum bisa menyimpan file. Buka di browser komputer.' : 'Gagal menyimpan file.'); }
+}
+async function download(A) {
+  if (!S.me.isOwner) { toast('Unduh Excel hanya untuk admin.'); return; }
+  const { y, m } = ymParts(S.ym);
+  saveBlob(buildXlsx(A), `Jadwal_${BULAN[m]}_${y}.xlsx`);
+}
+
+/* ---------- RAB: rekap pagu, verifikasi, monitoring, master, rekap keuangan ---------- */
+const kop = () => ((S.cfg && S.cfg.puskesmas) || 'Puskesmas').toUpperCase();
+const rabOf = id => S.rab.find(x => x.id === id);
+const rabYr = () => S.rab.filter(x => x.tahun === S.yr);
+const yearsList = () => { const t = new Set([S.yr, new Date().getFullYear()]); S.rab.forEach(x => t.add(x.tahun)); Object.keys(cfgBulan()).forEach(k => t.add(yrOf(k))); return [...t].sort((a, b) => b - a); };
+function fillYears() { for (const el of document.querySelectorAll('select.yr')) { el.replaceChildren(...yearsList().map(y => h('option', { value: String(y), text: String(y) }))); el.value = String(S.yr); } }
+const emptyBox = (t, d) => h('div', { class: 'empty' }, h('b', { text: t }), d || '');
+const namaKeg = r => r.bok ? r.k : (r.k && r.k !== 'Kegiatan Lainnya' ? `Kegiatan Lainnya (${r.k})` : 'Kegiatan Lainnya');
+const tglOf = r => `${pad2(r.d)} ${BULAN[+r.bulan.slice(5) - 1]} ${yrOf(r.bulan)}`;
+
+function renderPagu() {
+  fillYears();
+  const list = rabYr(), tot = list.reduce((a, x) => a + x.pagu, 0), box = $('pg_tbl');
+  if (!list.length) { box.replaceChildren(emptyBox('Belum ada pagu untuk tahun ' + S.yr, 'Admin mengisi pagu di menu Manajemen RAB.')); return; }
+  box.replaceChildren(h('div', { class: 'scroll' }, h('table', { class: 'jd' },
+    h('thead', null, h('tr', null, ['No', 'Nama kegiatan', 'Pagu tahunan'].map(t => h('th', { text: t })))),
+    h('tbody', null, list.map((x, i) => h('tr', null, h('td', { text: String(i + 1) }), h('td', { text: x.nama + (x.aktif ? '' : ' (nonaktif)') }), h('td', { class: 'num', text: rp(x.pagu) })))),
+    h('tfoot', null, h('tr', null, h('td'), h('td', { text: 'Total pagu ' + S.yr }), h('td', { class: 'num', text: rp(tot) }))))));
+}
+function paguXlsx() {
+  const list = rabYr();
+  return pack([{ name: 'Pagu RAB ' + S.yr, xml: tabel({ judul: 'REKAP PAGU RAB BOK TAHUN ' + S.yr, sub: kop(), head: ['No', 'Nama kegiatan', 'Pagu tahunan (Rp)'],
+    rows: list.map((x, i) => [i + 1, x.nama + (x.aktif ? '' : ' (nonaktif)'), x.pagu]), widths: [6, 70, 24], num: [3], total: { label: 'Total pagu', lc: 2, cols: [3] } }) }]);
+}
+
+const VMSG = { verifikasi: 'Transaksi diverifikasi.', tolak: 'Transaksi ditolak.', batal: 'Transaksi dibatalkan.', buka: 'Transaksi dibuka untuk koreksi.' };
+function vBtn(r, label, aksi, o = {}) {
+  return h('button', { class: 'btn small' + (o.cls ? ' ' + o.cls : ''), type: 'button', disabled: o.off, title: o.off ? 'Melebihi sisa pagu' : null, onclick: async () => {
+    let cat = '';
+    if (o.ask) { cat = window.prompt(o.ask); if (cat == null) return; cat = cat.trim(); if (!cat) { toast('Alasan wajib diisi.'); return; } }
+    else if (aksi === 'verifikasi') { cat = window.prompt('Catatan verifikasi (boleh kosong):', ''); if (cat == null) return; cat = cat.trim(); }
+    await act('verif', { id: r.id, aksi, cat }, VMSG[aksi]);
+  } }, label);
+}
+function vCard(r) {
+  const rb = rabOf(r.rab) || { pagu: 0, real: 0 }, sisa = rb.pagu - (rb.real || 0), over = r.st === 'menunggu' && r.total > sisa;
+  const b = [];
+  if (r.st === 'menunggu') b.push(vBtn(r, 'Verifikasi', 'verifikasi', { cls: 'primary', off: over }), vBtn(r, 'Tolak', 'tolak', { ask: 'Alasan penolakan / perlu koreksi:' }), vBtn(r, 'Batalkan', 'batal', { ask: 'Alasan pembatalan:' }));
+  else if (r.st === 'terverifikasi') b.push(vBtn(r, 'Koreksi', 'buka', { ask: 'Alasan koreksi (transaksi kembali ke menunggu):' }), vBtn(r, 'Batalkan', 'batal', { ask: 'Alasan pembatalan:' }));
+  else if (r.st === 'ditolak') b.push(vBtn(r, 'Buka kembali', 'buka'), vBtn(r, 'Batalkan', 'batal', { ask: 'Alasan pembatalan:' }));
+  else b.push(vBtn(r, 'Buka kembali', 'buka'));
+  return h('div', { class: 'vcard' },
+    h('div', { class: 'ttl' }, `${fmtDate(r.bulan, r.d)} · ${r.k} `, stChip(r)),
+    h('div', { class: 'small sub', text: `Program: ${r.g || '-'} · Lokasi: ${r.lok || '-'} · Diinput oleh ${r.by}` }),
+    h('ul', null, (r.h || []).map(x => h('li', null, `${x.n}: ${rp(x.h)}`))),
+    h('div', { class: 'vsum', text: `Total honor ${rp(r.total)} · Pagu ${rp(rb.pagu)} · ${r.st === 'menunggu' ? 'Sisa pagu sebelum pembayaran' : 'Sisa pagu saat ini'} ${rp(sisa)}` }),
+    over ? h('div', { class: 'warnbox', role: 'alert', text: 'Melebihi sisa pagu. Tidak bisa diverifikasi. Naikkan pagu di Manajemen RAB atau tolak transaksi ini.' }) : null,
+    r.vc ? h('div', { class: 'small sub', text: `Catatan${r.vw ? ' (' + new Date(r.vw).toLocaleString('id-ID') + ')' : ''}: ${r.vc}` }) : null,
+    h('div', { class: 'row-actions' }, b));
+}
+function renderVerif() {
+  if (!S.me.isOwner) return;
+  const sel = $('vf_st'), had = sel.options.length > 0, cur = had ? sel.value : 'menunggu';
+  sel.replaceChildren(h('option', { value: '', text: 'Semua status' }), ...['menunggu', 'terverifikasi', 'ditolak', 'dibatalkan'].map(k => h('option', { value: k, text: ST[k] })));
+  sel.value = cur;
+  const list = S.rows.filter(r => r.bok && (!cur || r.st === cur)).sort((a, b) => a.bulan.localeCompare(b.bulan) || a.d - b.d);
+  $('vf_list').replaceChildren(...(list.length ? list.map(vCard) : [emptyBox('Tidak ada transaksi', cur ? 'Tidak ada yang berstatus ' + ST[cur].toLowerCase() + '.' : '')]));
+  const au = S.audit || [];
+  $('vf_audit').replaceChildren(au.length ? h('div', { class: 'scroll tall' }, h('table', { class: 'jd' },
+    h('thead', null, h('tr', null, ['Waktu', 'Pelaku', 'Aksi', 'Ref', 'Rincian'].map(t => h('th', { text: t })))),
+    h('tbody', null, au.map(x => h('tr', null, h('td', { class: 'dt', text: new Date(x.w).toLocaleString('id-ID') }), h('td', { text: x.a }), h('td', { text: x.k }), h('td', { class: 'mono', text: x.r || '' }), h('td', { class: 'small', text: JSON.stringify(x.d).slice(0, 160) })))))) : emptyBox('Belum ada riwayat'));
+}
+
+function renderMon() {
+  if (!S.me.isOwner) return;
+  fillYears();
+  const list = rabYr(), pagu = list.reduce((a, x) => a + x.pagu, 0), real = list.reduce((a, x) => a + (x.real || 0), 0), tg = list.reduce((a, x) => a + (x.tunggu || 0), 0);
+  const rows = S.rows.filter(r => r.bok && yrOf(r.bulan) === S.yr), antri = rows.filter(r => r.st === 'menunggu').length;
+  const pct = pagu ? Math.round(real / pagu * 1000) / 10 : 0;
+  const stat = (k, v, money) => h('div', { class: 'stat' }, h('div', { class: 'k', text: k }), h('div', { class: 'v' + (money ? ' rpv' : ''), text: String(v) }));
+  $('mo_stats').replaceChildren(stat('Total pagu', rp(pagu), 1), stat('Realisasi terverifikasi', rp(real), 1), stat('Sisa anggaran', rp(pagu - real), 1),
+    stat('Kegiatan BOK diinput', rows.length), stat('Menunggu verifikasi', antri), stat('Persentase realisasi', pct + '%'));
+  $('mo_tbl').replaceChildren(list.length ? h('div', { class: 'scroll' }, h('table', { class: 'jd' },
+    h('thead', null, h('tr', null, ['Kegiatan', 'Pagu', 'Realisasi', 'Menunggu', 'Sisa', 'Realisasi %'].map(t => h('th', { text: t })))),
+    h('tbody', null, list.map(x => { const p = x.pagu ? Math.min(100, (x.real || 0) / x.pagu * 100) : 0;
+      return h('tr', null, h('td', { text: x.nama }), h('td', { class: 'num', text: rp(x.pagu) }), h('td', { class: 'num', text: rp(x.real) }), h('td', { class: 'num', text: rp(x.tunggu) }), h('td', { class: 'num', text: rp(x.pagu - (x.real || 0)) }),
+        h('td', null, h('div', { class: 'bar', title: Math.round(p) + '%' }, h('i', { style: `width:${p}%` })))); })),
+    h('tfoot', null, h('tr', null, h('td', { text: 'Total' }), h('td', { class: 'num', text: rp(pagu) }), h('td', { class: 'num', text: rp(real) }), h('td', { class: 'num', text: rp(tg) }), h('td', { class: 'num', text: rp(pagu - real) }), h('td'))))) : emptyBox('Belum ada kegiatan RAB tahun ' + S.yr, 'Tambahkan di menu Manajemen RAB.'));
+}
+
+function rabFormState() {
+  const e = S.rabEdit && rabOf(S.rabEdit);
+  $('rb_title').textContent = e ? 'Ubah kegiatan RAB' : 'Tambah kegiatan RAB'; $('rb_save').textContent = e ? 'Simpan perubahan' : 'Simpan kegiatan RAB'; $('rb_cancel').hidden = !e;
+}
+function rabReset() { S.rabEdit = null; $('rb_nama').value = ''; $('rb_pagu').value = ''; $('rb_tahun').value = String(S.yr); rabFormState(); }
+function renderRab() {
+  if (!S.me.isOwner) return;
+  fillYears();
+  const list = rabYr(), pagu = list.reduce((a, x) => a + x.pagu, 0), real = list.reduce((a, x) => a + (x.real || 0), 0);
+  $('rb_tbl').replaceChildren(list.length ? h('div', { class: 'scroll' }, h('table', { class: 'jd' },
+    h('thead', null, h('tr', null, ['Nama kegiatan', 'Tahun', 'Pagu tahunan', 'Realisasi', 'Sisa pagu', 'Status', ''].map(t => h('th', { text: t })))),
+    h('tbody', null, list.map(x => {
+      const ed = h('button', { class: 'btn small', type: 'button', onclick: () => { S.rabEdit = x.id; $('rb_nama').value = x.nama; $('rb_tahun').value = String(x.tahun); $('rb_pagu').value = String(x.pagu); rabFormState(); $('rb_nama').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('rb_nama').focus(); } }, 'Ubah');
+      const del = x.jml ? h('button', { class: 'btn small', type: 'button', onclick: () => act('rabAktif', { id: x.id, aktif: !x.aktif }, x.aktif ? 'Kegiatan dinonaktifkan.' : 'Kegiatan diaktifkan.') }, x.aktif ? 'Nonaktifkan' : 'Aktifkan')
+        : h('button', { class: 'btn small', type: 'button' }, 'Hapus');
+      if (!x.jml) armBtn(del, 'Hapus', () => act('rabHapus', { id: x.id }, 'Kegiatan RAB dihapus.'));
+      return h('tr', null, h('td', { text: x.nama }), h('td', { text: String(x.tahun) }), h('td', { class: 'num', text: rp(x.pagu) }), h('td', { class: 'num', text: rp(x.real) }), h('td', { class: 'num', text: rp(x.pagu - (x.real || 0)) }),
+        h('td', null, h('span', { class: 'st ' + (x.aktif ? 'terverifikasi' : 'dibatalkan'), text: x.aktif ? 'Aktif' : 'Nonaktif' })), h('td', null, h('div', { class: 'acts' }, ed, del)));
+    })),
+    h('tfoot', null, h('tr', null, h('td', { text: 'Total' }), h('td'), h('td', { class: 'num', text: rp(pagu) }), h('td', { class: 'num', text: rp(real) }), h('td', { class: 'num', text: rp(pagu - real) }), h('td'), h('td'))))) : emptyBox('Belum ada kegiatan RAB tahun ' + S.yr, 'Isi form di atas.'));
+}
+
+function fillSel(id, opts) { const el = $(id), cur = el.value; el.replaceChildren(...opts.map(([v, t]) => h('option', { value: v, text: t }))); el.value = opts.some(o => o[0] === cur) ? cur : opts[0][0]; }
+function rekapLines() {
+  const bln = $('rk_bln').value, keg = $('rk_keg').value, prog = $('rk_prog').value, st = $('rk_st').value, pet = $('rk_pet').value.toLowerCase(), out = [];
+  for (const r of S.rows) {
+    if (yrOf(r.bulan) !== S.yr) continue;
+    if (bln && r.bulan.slice(5) !== bln) continue;
+    if (keg && (keg === LAIN ? r.bok : r.rab !== keg)) continue;
+    if (prog && r.g !== prog) continue;
+    if (st && r.st !== st) continue;
+    for (const x of (r.bok ? (r.h || []) : (r.p || []).map(n => ({ n, h: 0 })))) {
+      if (pet && collapse(x.n).toLowerCase() !== pet) continue;
+      out.push({ r, n: x.n, h: x.h });
+    }
+  }
+  return out.sort((a, b) => a.r.bulan.localeCompare(b.r.bulan) || a.r.d - b.r.d || a.n.localeCompare(b.n, 'id'));
+}
+function renderRekap() {
+  if (!S.me.isOwner) return;
+  fillYears();
+  fillSel('rk_bln', [['', 'Semua bulan'], ...BULAN.map((b, i) => [pad2(i + 1), b])]);
+  fillSel('rk_keg', [['', 'Semua kegiatan'], ...rabYr().map(x => [x.id, x.nama]), [LAIN, 'Kegiatan Lainnya']]);
+  fillSel('rk_prog', [['', 'Semua program'], ...[...new Set(S.rows.map(r => r.g).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')).map(p => [p, p])]);
+  fillSel('rk_st', [['', 'Semua status'], ...Object.entries(ST)]);
+  fillSel('rk_pet', [['', 'Semua petugas'], ...[...new Set([...petugasList(), ...S.rows.flatMap(r => r.p || [])])].sort((a, b) => a.localeCompare(b, 'id')).map(n => [n, n])]);
+  const L = rekapLines(), sum = st => L.filter(l => l.r.st === st).reduce((a, l) => a + l.h, 0);
+  $('rk_sum').textContent = `${L.length} baris · honor terverifikasi ${rp(sum('terverifikasi'))} · menunggu verifikasi ${rp(sum('menunggu'))}`;
+  $('rk_tbl').replaceChildren(L.length ? h('div', { class: 'scroll tall' }, h('table', { class: 'jd' },
+    h('thead', null, h('tr', null, ['Tanggal', 'Program', 'Kegiatan', 'Lokasi', 'Pengisi', 'Petugas', 'Honor', 'Status'].map(t => h('th', { text: t })))),
+    h('tbody', null, L.slice(0, 150).map(l => h('tr', null, h('td', { class: 'dt', text: tglOf(l.r) }), h('td', { text: l.r.g || '' }), h('td', { text: namaKeg(l.r) }), h('td', { text: l.r.lok || '' }), h('td', { text: l.r.by }), h('td', { text: l.n }), h('td', { class: 'num', text: rp(l.h) }), h('td', null, stChip(l.r))))))) : emptyBox('Tidak ada data untuk filter ini'),
+    L.length > 150 ? h('p', { class: 'sub small', text: 'Menampilkan 150 baris pertama. File Excel memuat semuanya.' }) : null);
+}
+function rekapXlsx() {
+  const L = rekapLines(), bln = $('rk_bln').value, y = S.yr, per = bln ? `${BULAN[+bln - 1]} ${y}` : `Tahun ${y}`, sub = kop() + ' · ' + per;
+  const s1 = tabel({ judul: 'REKAP KEGIATAN DAN HONOR BOK', sub, head: ['Tanggal', 'Program', 'Nama kegiatan', 'Lokasi kegiatan', 'Nama programer', 'Nama petugas', 'Honor individu', 'Total honor kegiatan', 'Status verifikasi', 'Tahun anggaran'],
+    rows: L.map(l => [tglOf(l.r), l.r.g || '', namaKeg(l.r), l.r.lok || '', l.r.by, l.n, l.h, l.r.bok ? l.r.total : 0, ST[l.r.st || 'none'], y]), widths: [18, 18, 40, 28, 18, 26, 16, 18, 24, 10], num: [7, 8], total: { label: 'Total honor individu', lc: 6, cols: [7] } });
+  const rb = rabYr();
+  const s2 = tabel({ judul: 'REKAP RAB PER KEGIATAN TAHUN ' + y, sub: kop() + ' · realisasi = transaksi terverifikasi, seluruh tahun', head: ['Nama kegiatan', 'Pagu tahunan', 'Realisasi terverifikasi', 'Menunggu verifikasi', 'Sisa pagu'],
+    rows: rb.map(x => [x.nama + (x.aktif ? '' : ' (nonaktif)'), x.pagu, x.real || 0, x.tunggu || 0, x.pagu - (x.real || 0)]), widths: [60, 20, 24, 22, 20], num: [2, 3, 4, 5], total: { label: 'Total', cols: [2, 3, 4, 5] } });
+  const ag = new Map();
+  for (const l of L) { if (!l.r.bok) continue; const k = collapse(l.n), a = ag.get(k) || { n: k, keg: new Set(), v: 0, w: 0, o: 0 }; a.keg.add(l.r.id); if (l.r.st === 'terverifikasi') a.v += l.h; else if (l.r.st === 'menunggu') a.w += l.h; else a.o += l.h; ag.set(k, a); }
+  const s3 = tabel({ judul: 'REKAP HONOR PER PETUGAS', sub, head: ['Nama petugas', 'Jumlah kegiatan BOK', 'Honor terverifikasi', 'Honor menunggu verifikasi', 'Honor ditolak / dibatalkan'],
+    rows: [...ag.values()].sort((a, b) => a.n.localeCompare(b.n, 'id')).map(a => [a.n, a.keg.size, a.v, a.w, a.o]), widths: [36, 20, 22, 26, 26], num: [2, 3, 4, 5], total: { label: 'Total', cols: [2, 3, 4, 5] } });
+  const nb = [...new Set(L.filter(l => !l.r.bok).map(l => l.r))];
+  const s4 = tabel({ judul: 'REKAP KEGIATAN NON-BOK (KEGIATAN LAINNYA)', sub, head: ['Tanggal', 'Program', 'Nama kegiatan', 'Lokasi kegiatan', 'Nama programer', 'Petugas'],
+    rows: nb.map(r => [tglOf(r), r.g || '', namaKeg(r), r.lok || '', r.by, (r.p || []).join(', ')]), widths: [18, 18, 40, 28, 18, 50] });
+  return pack([{ name: 'Rincian', xml: s1 }, { name: 'Per Kegiatan RAB', xml: s2 }, { name: 'Honor per Petugas', xml: s3 }, { name: 'Non-BOK', xml: s4 }]);
+}
+function initBaru() {
+  for (const el of document.querySelectorAll('select.yr')) el.addEventListener('change', e => { S.yr = +e.target.value; if (!S.rabEdit) $('rb_tahun').value = String(S.yr); renderPagu(); renderMon(); renderRab(); renderRekap(); });
+  $('vf_st').addEventListener('change', renderVerif);
+  for (const id of ['rk_bln', 'rk_keg', 'rk_prog', 'rk_st', 'rk_pet']) $(id).addEventListener('change', renderRekap);
+  $('pg_dl').addEventListener('click', () => saveBlob(paguXlsx(), `Rekap_Pagu_RAB_${S.yr}.xlsx`));
+  $('rk_dl').addEventListener('click', () => { const b = $('rk_bln').value; saveBlob(rekapXlsx(), `Rekap_Keuangan_${b ? BULAN[+b - 1] + '_' : ''}${S.yr}.xlsx`); });
+  $('rb_cancel').addEventListener('click', rabReset);
+  $('rb_form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const ok = await act('rabSimpan', { id: S.rabEdit, tahun: +$('rb_tahun').value, nama: collapse($('rb_nama').value), pagu: $('rb_pagu').value.replace(/\D/g, '') }, 'Kegiatan RAB tersimpan.');
+    if (ok) rabReset();
+  });
 }
 
 /* ---------- admin ---------- */
@@ -871,12 +1189,13 @@ function refresh() {
     const keys = monthKeys();
     if (!S.ym || !keys.includes(S.ym)) S.ym = (S.cfg && S.cfg.aktif && keys.includes(S.cfg.aktif)) ? S.cfg.aktif : keys[0] || null;
   }
+  if (!S.yr) S.yr = S.ym ? yrOf(S.ym) : new Date().getFullYear();
   const A = analyze(S.ym ? monthRows() : []);
   S.A = A;
   renderHeader(); renderNotice(); renderStats(S.ym ? A : null); renderTabs(A);
-  fillDayOptions(); fillPetugasOptions(); fillProgramList(); applyFormState();
+  fillDayOptions(); fillKegOptions(); fillProgramList(); applyFormState(); renderPetugas();
   $('dl_j').hidden = !S.me.isOwner;
-  renderWarn(); renderMine(A); renderAll(A); renderMatrix(A); renderAdmin();
+  renderWarn(); renderMine(A); renderAll(A); renderMatrix(A); renderAdmin(); renderPagu(); renderVerif(); renderMon(); renderRab(); renderRekap();
 }
 
 /* ---------- masuk / daftar ---------- */
@@ -921,10 +1240,10 @@ async function submitLogin(e) {
 
 /* ---------- mulai ---------- */
 async function boot() {
-  buildSlots(); initAdmin();
+  PR = [newRow(), newRow(), newRow(), newRow()]; initAdmin(); initBaru();
   $('form').addEventListener('submit', submitForm);
-  $('p_more').addEventListener('click', () => { setSlotCount(slots().length + 1); const l = slots(); l[l.length - 1].focus(); renderWarn(); });
-  $('p_less').addEventListener('click', () => { setSlotCount(slots().length - 1); renderWarn(); });
+  $('p_more').addEventListener('click', () => { if (PR.length >= 15) { toast('Maksimal 15 petugas.'); return; } PR.push(newRow()); renderPetugas(); const c = $('pslots').querySelectorAll('select,input'); if (c.length) c[c.length - 1].focus(); });
+  $('f_keg').addEventListener('change', onKeg);
   $('dl_j').addEventListener('click', () => { if (S.A && S.ym) download(S.A); });
   $('cancel').addEventListener('click', () => resetForm(true));
   for (const id of ['f_tgl', 'f_prog']) $(id).addEventListener('change', renderWarn);
