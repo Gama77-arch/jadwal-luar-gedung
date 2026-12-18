@@ -303,24 +303,24 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
 
   <section id="p-jadwal" role="tabpanel" hidden>
     <div class="card">
-      <div class="mhead"><div><h2>Jadwal lengkap</h2><p class="sub small">Semua kegiatan dari semua programer, urut tanggal. Nama merah berarti petugas itu bertugas lebih dari sekali di hari yang sama.</p></div><div class="tools"><button class="btn primary" type="button" id="dl_j">Unduh jadwal + matriks (Excel)</button></div></div>
+      <div class="mhead"><div><h2>Jadwal lengkap</h2><p class="sub small">Semua kegiatan dari semua programer, urut tanggal.</p></div><div class="tools"><button class="btn primary" type="button" id="dl_j">Unduh jadwal + matriks (Excel)</button></div></div>
       <div class="filters">
         <label class="f" for="flt_prog" style="min-width:180px">Program<select id="flt_prog"></select></label>
         <label class="chk" for="flt_mine"><input type="checkbox" id="flt_mine">Hanya milik saya</label>
-        <label class="chk" for="flt_bad"><input type="checkbox" id="flt_bad">Hanya yang bentrok</label>
+        
       </div>
       <div id="all"></div>
     </div>
   </section>
 
   <section id="p-matriks" role="tabpanel" hidden class="wrap" style="gap:18px">
-    <div class="card issues" id="issues"></div>
+    
     <div class="card" id="mxcard"></div>
   </section>
 
   <section id="p-pagu" role="tabpanel" hidden class="wrap" style="gap:18px">
     <div class="card">
-      <div class="mhead"><div><h2>Rekap Pagu RAB</h2><p class="sub small">Pagu tahunan kegiatan BOK. Hanya untuk dilihat dan diunduh.</p></div>
+      <div class="mhead"><div><h2>Rekap Pagu RAB</h2><p class="sub small">Pagu, honor yang sudah terverifikasi, dan sisa pagu tiap kegiatan BOK. Transaksi yang masih menunggu verifikasi belum mengurangi sisa. Hanya untuk dilihat dan diunduh.</p></div>
         <div class="tools"><label class="f" for="pg_thn" style="min-width:110px">Tahun<select id="pg_thn" class="yr"></select></label><button class="btn primary" type="button" id="pg_dl">Download Rekap Pagu RAB Excel</button></div></div>
       <div id="pg_tbl" style="margin-top:12px"></div>
     </div>
@@ -359,22 +359,6 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
     <div class="card">
       <div class="mhead"><h2>Master RAB</h2><label class="f" for="rb_thn" style="min-width:110px">Tahun<select id="rb_thn" class="yr"></select></label></div>
       <div id="rb_tbl" style="margin-top:12px"></div>
-    </div>
-  </section>
-
-  <section id="p-rekap" role="tabpanel" hidden class="wrap" style="gap:18px">
-    <div class="card">
-      <div class="mhead"><div><h2>Rekap Kegiatan dan Keuangan</h2><p class="sub small">Atur filter lalu unduh. Bulan kosong berarti seluruh tahun.</p></div><button class="btn primary" type="button" id="rk_dl">Unduh rekap (Excel)</button></div>
-      <div class="filters">
-        <label class="f" for="rk_thn">Tahun<select id="rk_thn" class="yr"></select></label>
-        <label class="f" for="rk_bln">Bulan<select id="rk_bln"></select></label>
-        <label class="f" for="rk_keg">Nama kegiatan<select id="rk_keg"></select></label>
-        <label class="f" for="rk_prog">Program<select id="rk_prog"></select></label>
-        <label class="f" for="rk_st">Status verifikasi<select id="rk_st"></select></label>
-        <label class="f" for="rk_pet">Petugas<select id="rk_pet"></select></label>
-      </div>
-      <p class="sub small" id="rk_sum"></p>
-      <div id="rk_tbl" style="margin-top:8px"></div>
     </div>
   </section>
 
@@ -557,13 +541,13 @@ function renderNotice() {
 
 /* ---------- tab ---------- */
 function renderTabs(A) {
-  const tabs = [['isi', 'Isi kegiatan'], ['jadwal', 'Jadwal lengkap'], ['matriks', 'Matriks dan bentrok'], ['pagu', 'Rekap Pagu RAB']];
-  if (S.me.canEdit) tabs.push(['verif', 'Verifikasi Pembayaran'], ['mon', 'Monitoring RAB'], ['rab', 'Manajemen RAB'], ['rekap', 'Rekap Keuangan'], ['admin', 'Admin']);
+  const tabs = [['isi', 'Isi kegiatan'], ['jadwal', 'Jadwal lengkap'], ['matriks', 'Matriks'], ['pagu', 'Rekap Pagu RAB']];
+  if (S.me.canEdit) tabs.push(['verif', 'Verifikasi Pembayaran'], ['mon', 'Monitoring RAB'], ['rab', 'Manajemen RAB'], ['admin', 'Admin']);
   if (!tabs.some(t => t[0] === S.tab)) S.tab = 'isi';
   const nav = $('tabs'); nav.replaceChildren(...tabs.map(([k, label]) =>
     h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; renderTabs(A); } },
       label, tabBadge(k, A))));
-  for (const k of ['isi', 'jadwal', 'matriks', 'pagu', 'verif', 'mon', 'rab', 'rekap', 'admin']) { const p = $('p-' + k); if (p) p.hidden = S.tab !== k; }
+  for (const k of ['isi', 'jadwal', 'matriks', 'pagu', 'verif', 'mon', 'rab', 'admin']) { const p = $('p-' + k); if (p) p.hidden = S.tab !== k; }
 }
 
 /* ---------- formulir ---------- */
@@ -619,7 +603,7 @@ function renderPetugas() {
 }
 const onKeg = () => { renderPetugas(); };
 const tabBadge = (k, A) => {
-  const n = k === 'matriks' ? (A ? A.conflicts.length : 0) : k === 'verif' ? S.rows.filter(r => r.st === 'menunggu').length : 0;
+  const n = k === 'verif' ? S.rows.filter(r => r.st === 'menunggu').length : 0;
   return n ? h('span', { class: 'n', text: String(n) }) : null;
 };
 function armBtn(btn, label, fn) {
@@ -753,7 +737,7 @@ function renderAll(A) {
   let rows = A.rows;
   if (sel.value) rows = rows.filter(r => r.g === sel.value);
   if ($('flt_mine').checked) rows = rows.filter(r => r.uid === S.me.id);
-  if ($('flt_bad').checked) rows = rows.filter(r => (r.p || []).some(n => isDup(A, n, r.d)));
+  
   box.replaceChildren();
   if (!rows.length) { box.append(h('div', { class: 'empty' }, h('b', { text: A.rows.length ? 'Tidak ada kegiatan yang cocok dengan filter' : 'Belum ada kegiatan' }), A.rows.length ? 'Ubah filter di atas.' : 'Kegiatan dari para programer akan muncul di sini.')); return; }
   let prev = 0;
@@ -767,15 +751,10 @@ function renderAll(A) {
 
 /* ---------- matriks ---------- */
 function renderMatrix(A) {
-  const card = $('mxcard'), iss = $('issues');
+  const card = $('mxcard');
   const keepS = card.querySelector('.scroll'), sl = keepS ? keepS.scrollLeft : 0, st = keepS ? keepS.scrollTop : 0;
-  card.replaceChildren(); iss.replaceChildren();
-  if (!S.ym) { iss.append(h('div', { class: 'empty' }, h('b', { text: 'Belum ada bulan' }))); return; }
-  iss.append(h('h2', { text: A.conflicts.length ? `${A.conflicts.length} petugas ganda di hari yang sama` : 'Tidak ada petugas ganda' }));
-  if (!A.conflicts.length) iss.append(h('p', { class: 'sub small', text: A.rows.length ? 'Semua petugas hanya bertugas satu kali per hari.' : 'Belum ada kegiatan yang diisi.' }));
-  for (const c of A.conflicts) iss.append(h('div', { class: 'issue' },
-    h('div', { class: 'ttl' }, h('span', { class: 'tag', text: 'BENTROK' }), `${c.person} · ${fmtDate(S.ym, c.day)}`),
-    h('ul', null, c.items.map(it => h('li', null, it.text, it.prog || it.by ? ` (${[it.prog, 'diisi ' + it.by].filter(Boolean).join(', ')})` : '')))));
+  card.replaceChildren();
+  if (!S.ym) { card.append(h('div', { class: 'empty' }, h('b', { text: 'Belum ada bulan' }))); return; }
   const { days, persons, hot } = A, ym = S.ym;
   const vis = S.hideEmpty ? persons.filter(p => p.total > 0) : persons;
   const detail = h('div', { class: 'detail', 'aria-live': 'polite', text: 'Klik angka di matriks untuk melihat kegiatannya.' });
@@ -907,12 +886,7 @@ function buildXlsx(A) {
   c1.push({ c: totCol, v: tot, f: `SUM(${colName(totCol)}${first}:${colName(totCol)}${last})`, s: 8 }); M.push({ r: r1, cells: c1 }, { r: r2, cells: c2 });
   const w2 = { 1: 38 }; for (let d = 1; d <= days; d++) w2[d + 1] = 4.7; w2[totCol] = 8;
   const s2 = sheetXml(M, w2, { x: 1, y: 3 });
-  /* sheet 3: bentrok */
-  const C = [{ r: 1, cells: [{ c: 1, v: 'Tanggal', s: 2 }, { c: 2, v: 'Petugas', s: 2 }, { c: 3, v: 'Kegiatan (program, pengisi)', s: 2 }] }];
-  if (!conflicts.length) C.push({ r: 2, cells: [{ c: 1, v: 'Tidak ada bentrok.', s: 0 }] });
-  conflicts.forEach((cf, i) => C.push({ r: i + 2, cells: [{ c: 1, v: fmtDate(ym, cf.day), s: 11 }, { c: 2, v: cf.person, s: 11 }, { c: 3, v: cf.items.map(it => `${it.text} (${[it.prog, 'diisi ' + it.by].filter(Boolean).join(', ')})`).join('\n'), s: 11 }] }));
-  const s3 = sheetXml(C, { 1: 26, 2: 36, 3: 90 }, { x: 0, y: 1 });
-  return pack([{ name: mName, xml: s1 }, { name: 'Matriks ' + mName, xml: s2 }, { name: 'Bentrok', xml: s3 }]);
+  return pack([{ name: mName, xml: s1 }, { name: 'Matriks ' + mName, xml: s2 }]);
 }
 function pack(sheets) {
   const n = sheets.length, idx = sheets.map((_, i) => i + 1);
@@ -958,22 +932,19 @@ const rabYr = () => S.rab.filter(x => x.tahun === S.yr);
 const yearsList = () => { const t = new Set([S.yr, new Date().getFullYear()]); S.rab.forEach(x => t.add(x.tahun)); Object.keys(cfgBulan()).forEach(k => t.add(yrOf(k))); return [...t].sort((a, b) => b - a); };
 function fillYears() { for (const el of document.querySelectorAll('select.yr')) { el.replaceChildren(...yearsList().map(y => h('option', { value: String(y), text: String(y) }))); el.value = String(S.yr); } }
 const emptyBox = (t, d) => h('div', { class: 'empty' }, h('b', { text: t }), d || '');
-const namaKeg = r => r.bok ? r.k : (r.k && r.k !== 'Kegiatan Lainnya' ? `Kegiatan Lainnya (${r.k})` : 'Kegiatan Lainnya');
-const tglOf = r => `${pad2(r.d)} ${BULAN[+r.bulan.slice(5) - 1]} ${yrOf(r.bulan)}`;
-
 function renderPagu() {
   fillYears();
-  const list = rabYr(), tot = list.reduce((a, x) => a + x.pagu, 0), box = $('pg_tbl');
+  const list = rabYr(), box = $('pg_tbl'), sum = f => list.reduce((a, x) => a + f(x), 0), used = x => x.real || 0;
   if (!list.length) { box.replaceChildren(emptyBox('Belum ada pagu untuk tahun ' + S.yr, 'Admin mengisi pagu di menu Manajemen RAB.')); return; }
   box.replaceChildren(h('div', { class: 'scroll' }, h('table', { class: 'jd' },
-    h('thead', null, h('tr', null, ['No', 'Nama kegiatan', 'Pagu tahunan'].map(t => h('th', { text: t })))),
-    h('tbody', null, list.map((x, i) => h('tr', null, h('td', { text: String(i + 1) }), h('td', { text: x.nama + (x.aktif ? '' : ' (nonaktif)') }), h('td', { class: 'num', text: rp(x.pagu) })))),
-    h('tfoot', null, h('tr', null, h('td'), h('td', { text: 'Total pagu ' + S.yr }), h('td', { class: 'num', text: rp(tot) }))))));
+    h('thead', null, h('tr', null, ['No', 'Nama kegiatan', 'Pagu tahunan', 'Sudah terverifikasi', 'Sisa pagu'].map(t => h('th', { text: t })))),
+    h('tbody', null, list.map((x, i) => h('tr', null, h('td', { text: String(i + 1) }), h('td', { text: x.nama + (x.aktif ? '' : ' (nonaktif)') }), h('td', { class: 'num', text: rp(x.pagu) }), h('td', { class: 'num', text: rp(used(x)) }), h('td', { class: 'num tot2', text: rp(x.pagu - used(x)) })))),
+    h('tfoot', null, h('tr', null, h('td'), h('td', { text: 'Total ' + S.yr }), h('td', { class: 'num', text: rp(sum(x => x.pagu)) }), h('td', { class: 'num', text: rp(sum(used)) }), h('td', { class: 'num', text: rp(sum(x => x.pagu - used(x))) }))))));
 }
 function paguXlsx() {
   const list = rabYr();
-  return pack([{ name: 'Pagu RAB ' + S.yr, xml: tabel({ judul: 'REKAP PAGU RAB BOK TAHUN ' + S.yr, sub: kop(), head: ['No', 'Nama kegiatan', 'Pagu tahunan (Rp)'],
-    rows: list.map((x, i) => [i + 1, x.nama + (x.aktif ? '' : ' (nonaktif)'), x.pagu]), widths: [6, 70, 24], num: [3], total: { label: 'Total pagu', lc: 2, cols: [3] } }) }]);
+  return pack([{ name: 'Pagu RAB ' + S.yr, xml: tabel({ judul: 'REKAP PAGU RAB BOK TAHUN ' + S.yr, sub: kop() + ' · sisa pagu = pagu dikurangi honor terverifikasi', head: ['No', 'Nama kegiatan', 'Pagu tahunan (Rp)', 'Sudah terverifikasi (Rp)', 'Sisa pagu (Rp)'],
+    rows: list.map((x, i) => [i + 1, x.nama + (x.aktif ? '' : ' (nonaktif)'), x.pagu, x.real || 0, x.pagu - (x.real || 0)]), widths: [6, 60, 22, 26, 22], num: [3, 4, 5], total: { label: 'Total', lc: 2, cols: [3, 4, 5] } }) }]);
 }
 
 const VMSG = { verifikasi: 'Transaksi diverifikasi.', tolak: 'Transaksi ditolak.', batal: 'Transaksi dibatalkan.', buka: 'Transaksi dibuka untuk koreksi.' };
@@ -1053,59 +1024,10 @@ function renderRab() {
     h('tfoot', null, h('tr', null, h('td', { text: 'Total' }), h('td'), h('td', { class: 'num', text: rp(pagu) }), h('td', { class: 'num', text: rp(real) }), h('td', { class: 'num', text: rp(pagu - real) }), h('td'), h('td'))))) : emptyBox('Belum ada kegiatan RAB tahun ' + S.yr, 'Isi form di atas.'));
 }
 
-function fillSel(id, opts) { const el = $(id), cur = el.value; el.replaceChildren(...opts.map(([v, t]) => h('option', { value: v, text: t }))); el.value = opts.some(o => o[0] === cur) ? cur : opts[0][0]; }
-function rekapLines() {
-  const bln = $('rk_bln').value, keg = $('rk_keg').value, prog = $('rk_prog').value, st = $('rk_st').value, pet = $('rk_pet').value.toLowerCase(), out = [];
-  for (const r of S.rows) {
-    if (yrOf(r.bulan) !== S.yr) continue;
-    if (bln && r.bulan.slice(5) !== bln) continue;
-    if (keg && (keg === LAIN ? r.bok : r.rab !== keg)) continue;
-    if (prog && r.g !== prog) continue;
-    if (st && r.st !== st) continue;
-    for (const x of (r.bok ? (r.h || []) : (r.p || []).map(n => ({ n, h: 0 })))) {
-      if (pet && collapse(x.n).toLowerCase() !== pet) continue;
-      out.push({ r, n: x.n, h: x.h });
-    }
-  }
-  return out.sort((a, b) => a.r.bulan.localeCompare(b.r.bulan) || a.r.d - b.r.d || a.n.localeCompare(b.n, 'id'));
-}
-function renderRekap() {
-  if (!S.me.isOwner) return;
-  fillYears();
-  fillSel('rk_bln', [['', 'Semua bulan'], ...BULAN.map((b, i) => [pad2(i + 1), b])]);
-  fillSel('rk_keg', [['', 'Semua kegiatan'], ...rabYr().map(x => [x.id, x.nama]), [LAIN, 'Kegiatan Lainnya']]);
-  fillSel('rk_prog', [['', 'Semua program'], ...[...new Set(S.rows.map(r => r.g).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')).map(p => [p, p])]);
-  fillSel('rk_st', [['', 'Semua status'], ...Object.entries(ST)]);
-  fillSel('rk_pet', [['', 'Semua petugas'], ...[...new Set([...petugasList(), ...S.rows.flatMap(r => r.p || [])])].sort((a, b) => a.localeCompare(b, 'id')).map(n => [n, n])]);
-  const L = rekapLines(), sum = st => L.filter(l => l.r.st === st).reduce((a, l) => a + l.h, 0);
-  $('rk_sum').textContent = `${L.length} baris · honor terverifikasi ${rp(sum('terverifikasi'))} · menunggu verifikasi ${rp(sum('menunggu'))}`;
-  $('rk_tbl').replaceChildren(L.length ? h('div', { class: 'scroll tall' }, h('table', { class: 'jd' },
-    h('thead', null, h('tr', null, ['Tanggal', 'Program', 'Kegiatan', 'Lokasi', 'Pengisi', 'Petugas', 'Honor', 'Status'].map(t => h('th', { text: t })))),
-    h('tbody', null, L.slice(0, 150).map(l => h('tr', null, h('td', { class: 'dt', text: tglOf(l.r) }), h('td', { text: l.r.g || '' }), h('td', { text: namaKeg(l.r) }), h('td', { text: l.r.lok || '' }), h('td', { text: l.r.by }), h('td', { text: l.n }), h('td', { class: 'num', text: rp(l.h) }), h('td', null, stChip(l.r))))))) : emptyBox('Tidak ada data untuk filter ini'),
-    L.length > 150 ? h('p', { class: 'sub small', text: 'Menampilkan 150 baris pertama. File Excel memuat semuanya.' }) : null);
-}
-function rekapXlsx() {
-  const L = rekapLines(), bln = $('rk_bln').value, y = S.yr, per = bln ? `${BULAN[+bln - 1]} ${y}` : `Tahun ${y}`, sub = kop() + ' · ' + per;
-  const s1 = tabel({ judul: 'REKAP KEGIATAN DAN HONOR BOK', sub, head: ['Tanggal', 'Program', 'Nama kegiatan', 'Lokasi kegiatan', 'Nama programer', 'Nama petugas', 'Honor individu', 'Total honor kegiatan', 'Status verifikasi', 'Tahun anggaran'],
-    rows: L.map(l => [tglOf(l.r), l.r.g || '', namaKeg(l.r), l.r.lok || '', l.r.by, l.n, l.h, l.r.bok ? l.r.total : 0, ST[l.r.st || 'none'], y]), widths: [18, 18, 40, 28, 18, 26, 16, 18, 24, 10], num: [7, 8], total: { label: 'Total honor individu', lc: 6, cols: [7] } });
-  const rb = rabYr();
-  const s2 = tabel({ judul: 'REKAP RAB PER KEGIATAN TAHUN ' + y, sub: kop() + ' · realisasi = transaksi terverifikasi, seluruh tahun', head: ['Nama kegiatan', 'Pagu tahunan', 'Realisasi terverifikasi', 'Menunggu verifikasi', 'Sisa pagu'],
-    rows: rb.map(x => [x.nama + (x.aktif ? '' : ' (nonaktif)'), x.pagu, x.real || 0, x.tunggu || 0, x.pagu - (x.real || 0)]), widths: [60, 20, 24, 22, 20], num: [2, 3, 4, 5], total: { label: 'Total', cols: [2, 3, 4, 5] } });
-  const ag = new Map();
-  for (const l of L) { if (!l.r.bok) continue; const k = collapse(l.n), a = ag.get(k) || { n: k, keg: new Set(), v: 0, w: 0, o: 0 }; a.keg.add(l.r.id); if (l.r.st === 'terverifikasi') a.v += l.h; else if (l.r.st === 'menunggu') a.w += l.h; else a.o += l.h; ag.set(k, a); }
-  const s3 = tabel({ judul: 'REKAP HONOR PER PETUGAS', sub, head: ['Nama petugas', 'Jumlah kegiatan BOK', 'Honor terverifikasi', 'Honor menunggu verifikasi', 'Honor ditolak / dibatalkan'],
-    rows: [...ag.values()].sort((a, b) => a.n.localeCompare(b.n, 'id')).map(a => [a.n, a.keg.size, a.v, a.w, a.o]), widths: [36, 20, 22, 26, 26], num: [2, 3, 4, 5], total: { label: 'Total', cols: [2, 3, 4, 5] } });
-  const nb = [...new Set(L.filter(l => !l.r.bok).map(l => l.r))];
-  const s4 = tabel({ judul: 'REKAP KEGIATAN NON-BOK (KEGIATAN LAINNYA)', sub, head: ['Tanggal', 'Program', 'Nama kegiatan', 'Lokasi kegiatan', 'Nama programer', 'Petugas'],
-    rows: nb.map(r => [tglOf(r), r.g || '', namaKeg(r), r.lok || '', r.by, (r.p || []).join(', ')]), widths: [18, 18, 40, 28, 18, 50] });
-  return pack([{ name: 'Rincian', xml: s1 }, { name: 'Per Kegiatan RAB', xml: s2 }, { name: 'Honor per Petugas', xml: s3 }, { name: 'Non-BOK', xml: s4 }]);
-}
 function initBaru() {
-  for (const el of document.querySelectorAll('select.yr')) el.addEventListener('change', e => { S.yr = +e.target.value; if (!S.rabEdit) $('rb_tahun').value = String(S.yr); renderPagu(); renderMon(); renderRab(); renderRekap(); });
+  for (const el of document.querySelectorAll('select.yr')) el.addEventListener('change', e => { S.yr = +e.target.value; if (!S.rabEdit) $('rb_tahun').value = String(S.yr); renderPagu(); renderMon(); renderRab(); });
   $('vf_st').addEventListener('change', renderVerif);
-  for (const id of ['rk_bln', 'rk_keg', 'rk_prog', 'rk_st', 'rk_pet']) $(id).addEventListener('change', renderRekap);
   $('pg_dl').addEventListener('click', () => saveBlob(paguXlsx(), `Rekap_Pagu_RAB_${S.yr}.xlsx`));
-  $('rk_dl').addEventListener('click', () => { const b = $('rk_bln').value; saveBlob(rekapXlsx(), `Rekap_Keuangan_${b ? BULAN[+b - 1] + '_' : ''}${S.yr}.xlsx`); });
   $('rb_cancel').addEventListener('click', rabReset);
   $('rb_form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -1182,7 +1104,7 @@ function renderStats(A) {
   el.hidden = false;
   const progs = new Set(A.rows.map(r => r.uid)).size;
   const mk = (k, v, bad) => { const el2 = h('div', { class: 'v' }); hitung(el2, k, v); return h('div', { class: 'stat' + (bad ? ' badv' : '') }, h('div', { class: 'k', text: k }), el2); };
-  el.replaceChildren(mk('Kegiatan', A.rows.length), mk('Penugasan petugas', A.persons.reduce((s, p) => s + p.total, 0)), mk('Petugas bertugas', A.persons.filter(p => p.total > 0).length), mk('Pengisi', progs), mk('Bentrok', A.conflicts.length, A.conflicts.length > 0));
+  el.replaceChildren(mk('Kegiatan', A.rows.length), mk('Penugasan petugas', A.persons.reduce((s, p) => s + p.total, 0)), mk('Petugas bertugas', A.persons.filter(p => p.total > 0).length), mk('Pengisi', progs));
 }
 function refresh() {
   if (S.cfgLoaded) {
@@ -1195,7 +1117,7 @@ function refresh() {
   renderHeader(); renderNotice(); renderStats(S.ym ? A : null); renderTabs(A);
   fillDayOptions(); fillKegOptions(); fillProgramList(); applyFormState(); renderPetugas();
   $('dl_j').hidden = !S.me.isOwner;
-  renderWarn(); renderMine(A); renderAll(A); renderMatrix(A); renderAdmin(); renderPagu(); renderVerif(); renderMon(); renderRab(); renderRekap();
+  renderWarn(); renderMine(A); renderAll(A); renderMatrix(A); renderAdmin(); renderPagu(); renderVerif(); renderMon(); renderRab();
 }
 
 /* ---------- masuk / daftar ---------- */
@@ -1248,7 +1170,7 @@ async function boot() {
   $('cancel').addEventListener('click', () => resetForm(true));
   for (const id of ['f_tgl', 'f_prog']) $(id).addEventListener('change', renderWarn);
   $('bulan').addEventListener('change', e => { S.ym = e.target.value || null; S.editing = null; refresh(); });
-  for (const id of ['flt_prog', 'flt_mine', 'flt_bad']) $(id).addEventListener('change', () => renderAll(S.A));
+  for (const id of ['flt_prog', 'flt_mine']) $(id).addEventListener('change', () => renderAll(S.A));
   $('lg_form').addEventListener('submit', submitLogin);
   $('lg_toggle').addEventListener('click', () => setLgMode(lgMode === 'masuk' ? 'daftar' : 'masuk'));
   $('lg_admin').addEventListener('change', () => setLgMode('masuk'));
