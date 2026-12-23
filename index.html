@@ -374,6 +374,8 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
     </div>
     <div class="card">
       <div class="mhead"><h2>Master RAB</h2><label class="f" for="rb_thn" style="min-width:110px">Tahun<select id="rb_thn" class="yr"></select></label></div>
+      <div class="row-actions" style="margin-top:12px"><label class="chk"><input type="checkbox" id="rb_all"> Pilih semua</label><button class="btn" type="button" id="rb_bulk" disabled>Hapus terpilih</button></div>
+      <p class="sub small">Kegiatan yang sudah dipakai di jadwal tidak bisa dihapus, hanya dinonaktifkan.</p>
       <div id="rb_tbl" style="margin-top:12px"></div>
     </div>
   </section>
@@ -462,7 +464,7 @@ const S = {
   auth: null, loading: false, dbError: null, dl: null,
   me: { id: null, name: '', isOwner: false, canEdit: false }, canWrite: null,
   cfg: null, cfgLoaded: false, docsLoaded: false, rows: [], users: [], kode: '', pinDefault: false,
-  ym: null, tab: 'isi', editing: null, prof: {}, hideEmpty: false, sel: null, A: null, rab: [], audit: [], yr: null, rabEdit: null, vsel: new Set()
+  ym: null, tab: 'isi', editing: null, prof: {}, hideEmpty: false, sel: null, A: null, rab: [], audit: [], yr: null, rabEdit: null, vsel: new Set(), rsel: new Set()
 };
 const cfgBulan = () => (S.cfg && S.cfg.bulan) || {};
 const monthKeys = () => Object.keys(cfgBulan()).sort().reverse();
@@ -1049,6 +1051,10 @@ function renderRab() {
   if (!S.me.isOwner) return;
   fillYears();
   const list = rabYr(), pagu = list.reduce((a, x) => a + x.pagu, 0), real = list.reduce((a, x) => a + (x.real || 0), 0);
+  const bisa = list.filter(x => !x.jml);
+  S.rsel = new Set(bisa.filter(x => S.rsel.has(x.id)).map(x => x.id));
+  const bulk = () => { const n = S.rsel.size; $('rb_bulk').disabled = !n; $('rb_bulk').textContent = n ? `Hapus terpilih (${n})` : 'Hapus terpilih'; $('rb_all').checked = n > 0 && n === bisa.length; $('rb_all').disabled = !bisa.length; };
+  bulk();
   $('rb_tbl').replaceChildren(list.length ? h('div', { class: 'scroll' }, h('table', { class: 'jd' },
     h('thead', null, h('tr', null, ['Kode', 'Nama kegiatan', 'Tahun', 'Pagu tahunan', 'Realisasi', 'Sisa pagu', 'Status', ''].map(t => h('th', { text: t })))),
     h('tbody', null, list.map(x => {
@@ -1056,7 +1062,7 @@ function renderRab() {
       const del = x.jml ? h('button', { class: 'btn small', type: 'button', onclick: () => act('rabAktif', { id: x.id, aktif: !x.aktif }, x.aktif ? 'Kegiatan dinonaktifkan.' : 'Kegiatan diaktifkan.') }, x.aktif ? 'Nonaktifkan' : 'Aktifkan')
         : h('button', { class: 'btn small', type: 'button' }, 'Hapus');
       if (!x.jml) armBtn(del, 'Hapus', () => act('rabHapus', { id: x.id }, 'Kegiatan RAB dihapus.'));
-      return h('tr', null, h('td', { text: x.kode || '' }), h('td', { text: x.nama }), h('td', { text: String(x.tahun) }), h('td', { class: 'num', text: rp(x.pagu) }), h('td', { class: 'num', text: rp(x.real) }), h('td', { class: 'num', text: rp(x.pagu - (x.real || 0)) }),
+      return h('tr', null, h('td', null, h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'aria-label': 'Pilih ' + x.nama, disabled: x.jml ? true : null, checked: S.rsel.has(x.id) ? true : null, onchange: e => { if (e.target.checked) S.rsel.add(x.id); else S.rsel.delete(x.id); bulk(); } }), ' ' + (x.kode || ''))), h('td', { text: x.nama }), h('td', { text: String(x.tahun) }), h('td', { class: 'num', text: rp(x.pagu) }), h('td', { class: 'num', text: rp(x.real) }), h('td', { class: 'num', text: rp(x.pagu - (x.real || 0)) }),
         h('td', null, h('span', { class: 'st ' + (x.aktif ? 'terverifikasi' : 'dibatalkan'), text: x.aktif ? 'Aktif' : 'Nonaktif' })), h('td', null, h('div', { class: 'acts' }, ed, del)));
     })),
     h('tfoot', null, h('tr', null, h('td'), h('td', { text: 'Total' }), h('td'), h('td', { class: 'num', text: rp(pagu) }), h('td', { class: 'num', text: rp(real) }), h('td', { class: 'num', text: rp(pagu - real) }), h('td'), h('td'))))) : emptyBox('Belum ada kegiatan RAB tahun ' + S.yr, 'Unggah file RAB di atas atau isi form di bawah.'));
@@ -1079,6 +1085,15 @@ function initBaru() {
   });
   $('pg_dl').addEventListener('click', () => saveBlob(paguXlsx(), `Rekap_Pagu_RAB_${S.yr}.xlsx`));
   $('rb_cancel').addEventListener('click', rabReset);
+  $('rb_all').addEventListener('change', e => { S.rsel = new Set(e.target.checked ? rabYr().filter(x => !x.jml).map(x => x.id) : []); renderRab(); });
+  $('rb_bulk').addEventListener('click', async () => {
+    const ids = rabYr().filter(x => !x.jml && S.rsel.has(x.id)).map(x => x.id);
+    if (!ids.length || !window.confirm(`Hapus ${ids.length} kegiatan RAB tahun ${S.yr}? Tindakan ini tidak bisa dibatalkan.`)) return;
+    $('rb_bulk').disabled = true; let ok = 0, err = null;
+    for (const id of ids) { try { await call('rabHapus', { id }); ok++; S.rsel.delete(id); } catch (e) { err = e.message; break; } }
+    await load(true);
+    toast(err ? `${ok} dihapus. Berhenti: ${err}` : `${ok} kegiatan RAB dihapus.`);
+  });
   $('rb_form').addEventListener('submit', async e => {
     e.preventDefault();
     const ok = await act('rabSimpan', { id: S.rabEdit, tahun: +$('rb_tahun').value, nama: collapse($('rb_nama').value), pagu: $('rb_pagu').value.replace(/\D/g, '') }, 'Kegiatan RAB tersimpan.');
