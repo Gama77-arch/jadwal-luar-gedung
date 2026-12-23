@@ -351,7 +351,7 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
   <section id="p-rab" role="tabpanel" hidden class="wrap" style="gap:18px">
     <div class="card imp">
       <h2>Unggah RAB (Excel)</h2>
-      <p class="sub small">Pilih file RAB puskesmas (.xlsx). Aplikasi membaca kode, nama kegiatan, dan pagu (SUB TOTAL RINCIAN KEGIATAN) lalu mengisi Master RAB. Nama dan pagu di dropdown kegiatan otomatis mengikuti RAB. Periksa dulu pratinjaunya sebelum diimpor.</p>
+      <p class="sub small">Pilih file RAB puskesmas (.xlsx). Aplikasi membaca kode, nama kegiatan (kolom KOMPONEN KEGIATAN), dan pagu tiap komponen lalu mengisi Master RAB. Nama dan pagu di dropdown kegiatan otomatis mengikuti RAB. Periksa dulu pratinjaunya sebelum diimpor.</p>
       <div class="g3" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
         <label class="f" for="im_file">File RAB<input id="im_file" type="file" accept=".xlsx"></label>
         <label class="f" for="im_sheet">Lembar (sheet)<select id="im_sheet" disabled></select></label>
@@ -484,7 +484,7 @@ function analyze(rows) {
   for (const r of rows) for (const raw of (r.p || [])) {
     const n = collapse(raw); if (!n) continue;
     const p = byName.get(n.toLowerCase()) || add(n, false);
-    if (r.d >= 1 && r.d <= days) { p.counts[r.d]++; p.total++; p.items[r.d].push({ text: r.k, prog: r.g, by: r.by }); }
+    if (r.d >= 1 && r.d <= days) { p.counts[r.d]++; p.total++; p.items[r.d].push({ text: r.k, lok: r.lok, prog: r.g, by: r.by }); }
   }
   const conflicts = [];
   for (const p of persons) for (let d = 1; d <= days; d++) if (p.counts[d] > 1) conflicts.push({ day: d, person: p.name, items: p.items[d] });
@@ -840,7 +840,7 @@ function sheetXml(rows, widths, freeze, merges) {
   for (const [c, w] of Object.entries(widths)) x += `<col min="${c}" max="${c}" width="${w}" customWidth="1"/>`;
   x += '</cols><sheetData>';
   for (const row of rows) {
-    x += `<row r="${row.r}">`;
+    x += row.ht ? `<row r="${row.r}" ht="${row.ht}" customHeight="1">` : `<row r="${row.r}">`;
     for (const c of row.cells) {
       const ref = colName(c.c) + row.r, s = c.s || 0;
       if (c.f) x += `<c r="${ref}" s="${s}"><f>${xe(c.f)}</f><v>${c.v}</v></c>`;
@@ -859,11 +859,11 @@ function buildXlsx(A) {
   const dow = d => dowOf(ym, d);
   const mName = BULAN[m];
   /* sheet 1: jadwal */
-  const R = [], merges = ['A1:H1', 'A2:H2', 'A3:H3', 'D5:G5'];
+  const R = [], merges = ['A1:I1', 'A2:I2', 'A3:I3', 'E5:H5'];
   R.push({ r: 1, cells: [{ c: 1, v: 'JADWAL KEGIATAN LUAR GEDUNG', s: 15 }] });
   R.push({ r: 2, cells: [{ c: 1, v: (cfg.puskesmas || 'PUSKESMAS').toUpperCase(), s: 15 }] });
   R.push({ r: 3, cells: [{ c: 1, v: `${mName} ${y}`, s: 15 }] });
-  R.push({ r: 5, cells: [{ c: 1, v: 'NO', s: 2 }, { c: 2, v: 'TANGGAL', s: 2 }, { c: 3, v: 'KEGIATAN', s: 2 }, { c: 4, v: 'PELAKSANA', s: 2 }, { c: 5, s: 2 }, { c: 6, s: 2 }, { c: 7, s: 2 }, { c: 8, v: 'KADER', s: 2 }] });
+  R.push({ r: 5, cells: [{ c: 1, v: 'NO', s: 2 }, { c: 2, v: 'TANGGAL', s: 2 }, { c: 3, v: 'KEGIATAN', s: 2 }, { c: 4, v: 'LOKASI', s: 2 }, { c: 5, v: 'PELAKSANA', s: 2 }, { c: 6, s: 2 }, { c: 7, s: 2 }, { c: 8, s: 2 }, { c: 9, v: 'KADER', s: 2 }] });
   let r = 6;
   for (let d = 1; d <= days; d++) {
     const dr = rows.filter(x => x.d === d);
@@ -873,9 +873,9 @@ function buildXlsx(A) {
       for (let k = 0; k < Math.max(1, ps.length); k += 4) chunks.push(ps.slice(k, k + 4));
       chunks.forEach((ch, ci) => {
         const first = ci === 0;
-        const cells = [{ c: 1, v: i === 0 && first ? d : null, s: 6 }, { c: 2, v: first ? `${pad2(d)} ${mName} ${y}` : null, s: 6 }, { c: 3, v: first ? (x.lok ? x.k + '\nLokasi: ' + x.lok : x.k) : null, s: 11 }];
-        for (let k = 0; k < 4; k++) { const n = ch[k]; cells.push({ c: 4 + k, v: n || null, s: n && isDup(A, n, d) ? 14 : 11 }); }
-        cells.push({ c: 8, v: first ? (x.c || null) : null, s: 11 });
+        const cells = [{ c: 1, v: i === 0 && first ? d : null, s: 6 }, { c: 2, v: first ? `${pad2(d)} ${mName} ${y}` : null, s: 6 }, { c: 3, v: first ? x.k : null, s: 11 }, { c: 4, v: first ? (x.lok || '-') : null, s: 11 }];
+        for (let k = 0; k < 4; k++) { const n = ch[k]; cells.push({ c: 5 + k, v: n || null, s: n && isDup(A, n, d) ? 14 : 11 }); }
+        cells.push({ c: 9, v: first ? (x.c || null) : null, s: 11 });
         R.push({ r, cells }); r++;
       });
     });
@@ -883,24 +883,26 @@ function buildXlsx(A) {
   r += 1;
   const tgl = collapse(cfg.tglTtd) || (() => { const t = new Date(); return `${t.getDate()} ${BULAN[t.getMonth()]} ${t.getFullYear()}`; })();
   const sig = [`${cfg.kota || ''}${cfg.kota ? ', ' : ''}${tgl}`, cfg.jabatan || 'Kepala Puskesmas', '', '', '', cfg.kepala || '', cfg.nip ? 'NIP.' + cfg.nip : ''];
-  sig.forEach((t, i) => { if (t) R.push({ r: r + i, cells: [{ c: 6, v: t, s: 0 }] }); });
-  const s1 = sheetXml(R, { 1: 6, 2: 20, 3: 55, 4: 30, 5: 30, 6: 30, 7: 30, 8: 28 }, null, merges);
+  sig.forEach((t, i) => { if (t) R.push({ r: r + i, cells: [{ c: 7, v: t, s: 0 }] }); });
+  const s1 = sheetXml(R, { 1: 6, 2: 20, 3: 55, 4: 25, 5: 30, 6: 30, 7: 30, 8: 30, 9: 28 }, null, merges);
   /* sheet 2: matriks */
   const lastCol = days + 1, totCol = days + 2, first = 4, last = first + persons.length - 1, M = [];
   M.push({ r: 1, cells: [{ c: 1, v: `Matriks jadwal ${mName} ${y}`, s: 1 }] });
   M.push({ r: 2, cells: [{ c: 1, v: 'Angka = jumlah kegiatan petugas pada tanggal itu. Merah = petugas ganda di hari yang sama.', s: 12 }] });
   const head = [{ c: 1, v: 'Petugas', s: 10 }];
   for (let d = 1; d <= days; d++) head.push({ c: d + 1, v: d, s: hot.has(d) ? 4 : dow(d) === 0 ? 3 : 2 });
-  head.push({ c: totCol, v: 'Total', s: 2 }); M.push({ r: 3, cells: head });
+  head.push({ c: totCol, v: 'Total', s: 2 }, { c: totCol + 1, v: 'Keterangan lokasi (tanggal: lokasi)', s: 2 }); M.push({ r: 3, cells: head });
   persons.forEach((p, i) => { const rr = first + i, cells = [{ c: 1, v: p.name, s: 5 }];
     for (let d = 1; d <= days; d++) { const n = p.counts[d]; cells.push(n > 1 ? { c: d + 1, v: n, s: 7 } : n === 1 ? { c: d + 1, v: 1, s: 13 } : { c: d + 1, v: null, s: dow(d) === 0 ? 9 : 6 }); }
-    cells.push({ c: totCol, v: p.total, f: `SUM(B${rr}:${colName(lastCol)}${rr})`, s: 8 }); M.push({ r: rr, cells }); });
+    cells.push({ c: totCol, v: p.total, f: `SUM(B${rr}:${colName(lastCol)}${rr})`, s: 8 });
+    const lok = p.items.flatMap((it, d) => it.map(x => `Tgl ${d}: ${x.lok || '-'}`)).join('\n');
+    cells.push({ c: totCol + 1, v: lok, s: 11 }); M.push({ r: rr, ht: Math.max(1, p.total) * 15, cells }); });
   const r1 = last + 1, r2 = last + 2, c1 = [{ c: 1, v: 'Jumlah petugas bertugas per hari', s: 10 }], c2 = [{ c: 1, v: 'Petugas bentrok (nama ganda)', s: 10 }];
   for (let d = 1; d <= days; d++) { const L = colName(d + 1), a = persons.filter(p => p.counts[d] > 0).length, b = persons.filter(p => p.counts[d] > 1).length;
     c1.push({ c: d + 1, v: a, f: `COUNTIF(${L}${first}:${L}${last},">0")`, s: 8 }); c2.push({ c: d + 1, v: b, f: `COUNTIF(${L}${first}:${L}${last},">1")`, s: b ? 7 : 8 }); }
   const tot = persons.reduce((s, p) => s + p.total, 0);
   c1.push({ c: totCol, v: tot, f: `SUM(${colName(totCol)}${first}:${colName(totCol)}${last})`, s: 8 }); M.push({ r: r1, cells: c1 }, { r: r2, cells: c2 });
-  const w2 = { 1: 38 }; for (let d = 1; d <= days; d++) w2[d + 1] = 4.7; w2[totCol] = 8;
+  const w2 = { 1: 38 }; for (let d = 1; d <= days; d++) w2[d + 1] = 4.7; w2[totCol] = 8; w2[totCol + 1] = 45;
   const s2 = sheetXml(M, w2, { x: 1, y: 3 });
   return pack([{ name: mName, xml: s1 }, { name: 'Matriks ' + mName, xml: s2 }]);
 }
@@ -944,7 +946,7 @@ async function download(A) {
 /* ---------- RAB: rekap pagu, verifikasi, monitoring, master, rekap keuangan ---------- */
 const kop = () => ((S.cfg && S.cfg.puskesmas) || 'Puskesmas').toUpperCase();
 const rabOf = id => S.rab.find(x => x.id === id);
-const kodeKey = k => { const m = /^([A-Z])\.(\d+)/.exec(k || ''); return m ? m[1] + String(m[2]).padStart(3, '0') : '~'; };
+const kodeKey = k => { const m = /^([A-Z])\.(\d+)(?:\.(\d+))?/.exec(k || ''); return m ? m[1] + m[2].padStart(3, '0') + (m[3] || '').padStart(3, '0') : '~'; };
 const byKode = (a, b) => kodeKey(a.kode).localeCompare(kodeKey(b.kode)) || a.nama.localeCompare(b.nama, 'id');
 const rabLabel = x => (x.kode ? x.kode + ' · ' : '') + x.nama;
 const rabYr = () => S.rab.filter(x => x.tahun === S.yr).sort(byKode);
@@ -1130,23 +1132,48 @@ async function readWorkbook(buf) {
   return sheets;
 }
 function extractRab(sh) {
-  let subCol = 21, thn = null, judul = '';
+  let subCol = 21, komCol = 3, thn = null, judul = '';
   for (const [rn, r] of sh.rows) {
     if (rn > 12) break;
-    for (const [c, v] of Object.entries(r)) if (typeof v === 'string' && /SUB\s*TOTAL\s*RINCIAN\s*KEGIATAN/i.test(v)) subCol = +c;
+    for (const [c, v] of Object.entries(r)) if (typeof v === 'string') {
+      if (/SUB\s*TOTAL\s*RINCIAN\s*KEGIATAN/i.test(v)) subCol = +c;
+      if (/^\s*KOMPONEN\s+KEGIATAN\s*$/i.test(v)) komCol = +c;
+    }
     const a = r[1]; if (typeof a === 'string' && /ANGGARAN BIAYA/i.test(a)) { judul = collapse(a); const m = /TA\s*(\d{4})/i.exec(a); if (m) thn = +m[1]; }
   }
-  const items = [];
+  /* tata letak RAB: VOLUME 3 kolom dan jumlah per baris 1 kolom di kiri SUB TOTAL RINCIAN */
+  const volCol = subCol - 3, jmlCol = subCol - 1, groups = [];
+  let g = null;
   for (const rn of [...sh.rows.keys()].sort((a, b) => a - b)) {
-    const r = sh.rows.get(rn), m = typeof r[1] === 'string' && /^\s*([A-Z])\s*\.\s*(\d+)\s*$/.exec(r[1]);
-    if (!m || typeof r[subCol] !== 'number' || typeof r[2] !== 'string') continue;
-    items.push({ kode: m[1] + '.' + m[2], nama: collapse(r[2]), pagu: Math.round(r[subCol]), on: true });
+    const r = sh.rows.get(rn);
+    if (r[1] != null && collapse(r[1])) {
+      const m = /^\s*([A-Z])\s*\.\s*(\d+)\s*$/.exec(r[1]);
+      g = null;
+      if (m && typeof r[subCol] === 'number') groups.push(g = { kode: m[1] + '.' + m[2], nama: collapse(r[2]), pagu: Math.round(r[subCol]), kom: [] });
+      continue;
+    }
+    if (!g) continue;
+    const k = collapse(r[komCol]);
+    if (k && !/^(sub\s*)?total$/i.test(k)) g.kom.push({ nama: k, pagu: 0 });
+    if (g.kom.length && r[volCol] != null && typeof r[jmlCol] === 'number') g.kom[g.kom.length - 1].pagu += r[jmlCol];
   }
-  return { items, thn, judul };
+  const items = [], beda = [], seen = new Set();
+  for (const x of groups) {
+    const kom = x.kom.length ? x.kom : [{ nama: x.nama, pagu: x.pagu }];
+    if (Math.abs(kom.reduce((a, k) => a + k.pagu, 0) - x.pagu) > 1) beda.push(x.kode);
+    kom.forEach((k, i) => {
+      const kode = kom.length > 1 ? `${x.kode}.${i + 1}` : x.kode;
+      let nama = k.nama.slice(0, 160);
+      if (seen.has(nama.toLowerCase())) nama = `${nama.slice(0, 145)} (${kode})`;
+      seen.add(nama.toLowerCase());
+      if (nama) items.push({ kode, nama, pagu: Math.round(k.pagu), on: true });
+    });
+  }
+  return { items, thn, judul, beda };
 }
 const IMP = { sheets: [], cur: null, items: [] };
 function impStatus(it, tahun) {
-  const ex = S.rab.find(x => x.tahun === tahun && x.kode === it.kode) || S.rab.find(x => x.tahun === tahun && x.nama.toLowerCase() === it.nama.toLowerCase());
+  const ex = S.rab.find(x => x.tahun === tahun && x.nama.toLowerCase() === it.nama.toLowerCase()) || S.rab.find(x => x.tahun === tahun && x.kode === it.kode && !IMP.items.some(i => i.nama.toLowerCase() === x.nama.toLowerCase()));
   if (!ex) return 'baru';
   return ex.nama === it.nama && ex.pagu === it.pagu && (ex.kode || '') === it.kode ? 'sama' : 'ubah';
 }
@@ -1168,7 +1195,7 @@ function impRender() {
 function impPick(name) {
   IMP.cur = IMP.sheets.find(x => x.name === name); const r = extractRab(IMP.cur);
   IMP.items = r.items; if (r.thn) $('im_tahun').value = String(r.thn);
-  $('im_info').textContent = r.items.length ? `${r.judul || IMP.cur.name}. Ditemukan ${r.items.length} kegiatan. Kegiatan di Master RAB yang tidak ada di file ini tidak diubah.` : 'Tidak ada baris kegiatan (kode A.1, B.1, dan seterusnya) di lembar ini. Pilih lembar lain.';
+  $('im_info').textContent = r.items.length ? `${r.judul || IMP.cur.name}. Ditemukan ${r.items.length} kegiatan. Kegiatan di Master RAB yang tidak ada di file ini tidak diubah.${r.beda.length ? ' PERIKSA PAGU: jumlah komponen tidak sama dengan sub total pada ' + r.beda.join(', ') + '.' : ''}` : 'Tidak ada baris kegiatan (kode A.1, B.1, dan seterusnya) di lembar ini. Pilih lembar lain.';
   impRender();
 }
 async function impFile(file) {
