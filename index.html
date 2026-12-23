@@ -389,6 +389,11 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
         <p class="sub small">Saat dikunci, server menolak tambah, ubah, dan hapus dari programer. Admin tetap bisa mengubah dan menghapus semua kegiatan untuk memperbaiki bentrok.</p>
       </div>
       <div class="card">
+        <h2>Reset data</h2>
+        <p class="sub small">Menghapus SEMUA kegiatan di semua bulan (termasuk honor dan status verifikasi) dan SEMUA Master RAB. Akun, daftar petugas, pengaturan, dan bulan tetap ada. Tidak bisa dibatalkan.</p>
+        <div class="row-actions"><button class="btn danger" id="rs_btn" type="button">Reset semua data kegiatan dan RAB</button></div>
+      </div>
+      <div class="card">
         <h2>Buat bulan baru</h2>
         <div class="g2">
           <label class="f" for="nb_bulan">Bulan<select id="nb_bulan"></select></label>
@@ -1270,6 +1275,16 @@ function renderAdmin() {
   }) : [h('div', { class: 'sub small', text: 'Belum ada yang mendaftar.' })]));
 }
 function initAdmin() {
+  $('rs_btn').addEventListener('click', async () => {
+    if (!S.me.isOwner) return;
+    const k = window.prompt('SEMUA kegiatan dan RAB akan dihapus permanen.\nKetik RESET untuk melanjutkan:');
+    if (k == null) return;
+    if (k.trim() !== 'RESET') { toast('Reset dibatalkan. Ketik RESET persis dengan huruf besar.'); return; }
+    $('rs_btn').disabled = true;
+    try { const r = await call('resetData', { konfirmasi: 'RESET' }); await load(true); toast(`Reset selesai: ${r.kegiatan} kegiatan dan ${r.rab} RAB dihapus.`); }
+    catch (e) { toast(e.message); }
+    $('rs_btn').disabled = false;
+  });
   const nb = $('nb_bulan'); nb.replaceChildren(...BULAN.map((b, i) => h('option', { value: String(i + 1), text: b })));
   const t = new Date(); const nx = new Date(t.getFullYear(), t.getMonth() + 1, 1); nb.value = String(nx.getMonth() + 1); $('nb_tahun').value = String(nx.getFullYear());
   for (const id of ADM_IDS) $(id).addEventListener('input', () => { dirty[id] = true; });
