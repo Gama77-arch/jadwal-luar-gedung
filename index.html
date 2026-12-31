@@ -329,6 +329,21 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
     </div>
   </section>
 
+  <section id="p-rekap" role="tabpanel" hidden class="wrap" style="gap:18px">
+    <div class="card">
+      <div class="mhead"><div><h2>Rekap SPPD BOK</h2><p class="sub small">Berisi semua kegiatan yang diverifikasi pada bulan bayar yang dipilih, termasuk kegiatan bulan sebelumnya. Lembar dipisah per jenis dan bulan kegiatan, ditambah lembar TOTAL.</p></div>
+        <div class="tools"><button class="btn primary" type="button" id="rk_dl">Unduh Rekap SPPD (Excel)</button></div></div>
+      <div class="g2" style="margin-top:12px">
+        <label class="f" for="rk_bayar">Bulan bayar (bulan verifikasi)<select id="rk_bayar"></select></label>
+        <label class="f" for="rk_tgl">Tanggal tanda tangan<input id="rk_tgl" maxlength="40"></label>
+        <label class="f" for="rk_bend">Nama bendahara<input id="rk_bend" maxlength="80"></label>
+        <label class="f" for="rk_nip">NIP bendahara<input id="rk_nip" maxlength="40"></label>
+      </div>
+      <div id="rk_nos" class="g2" style="margin-top:12px"></div>
+      <div id="rk_list" style="margin-top:12px"></div>
+    </div>
+  </section>
+
   <section id="p-verif" role="tabpanel" hidden class="wrap" style="gap:18px">
     <div class="card">
       <div class="mhead"><div><h2>Verifikasi Pembayaran</h2><p class="sub small">Pagu baru berkurang setelah transaksi diverifikasi.</p></div>
@@ -565,12 +580,12 @@ function renderNotice() {
 /* ---------- tab ---------- */
 function renderTabs(A) {
   const tabs = [['isi', 'Isi kegiatan'], ['jadwal', 'Jadwal lengkap'], ['matriks', 'Matriks'], ['pagu', 'Rekap Pagu RAB']];
-  if (S.me.canEdit) tabs.push(['verif', 'Verifikasi Pembayaran'], ['mon', 'Monitoring RAB'], ['rab', 'Manajemen RAB'], ['admin', 'Admin']);
+  if (S.me.canEdit) tabs.push(['verif', 'Verifikasi Pembayaran'], ['rekap', 'Rekap SPPD'], ['mon', 'Monitoring RAB'], ['rab', 'Manajemen RAB'], ['admin', 'Admin']);
   if (!tabs.some(t => t[0] === S.tab)) S.tab = 'isi';
   const nav = $('tabs'); nav.replaceChildren(...tabs.map(([k, label]) =>
     h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; renderTabs(A); } },
       label, tabBadge(k, A))));
-  for (const k of ['isi', 'jadwal', 'matriks', 'pagu', 'verif', 'mon', 'rab', 'admin']) { const p = $('p-' + k); if (p) p.hidden = S.tab !== k; }
+  for (const k of ['isi', 'jadwal', 'matriks', 'pagu', 'verif', 'rekap', 'mon', 'rab', 'admin']) { const p = $('p-' + k); if (p) p.hidden = S.tab !== k; }
 }
 
 /* ---------- formulir ---------- */
@@ -839,7 +854,7 @@ function zip(files) {
 const xe = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function colName(n) { let s = ''; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; }
 /* gaya: 0 biasa,1 judul,2 header,3 header minggu,4 header bentrok,5 nama,6 tengah,7 bentrok,8 total,9 minggu kosong,10 label,11 teks bungkus,12 catatan,13 isi 1,14 bungkus merah,15 judul tengah */
-const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="6"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF595959"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFB42318"/><name val="Arial"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD92D20"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEEC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCF0EA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD3D9D7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE4E1"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFC8C5"/></left><right style="thin"><color rgb="FFBFC8C5"/></right><top style="thin"><color rgb="FFBFC8C5"/></top><bottom style="thin"><color rgb="FFBFC8C5"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="18"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="3" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs></styleSheet>`;
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="_-&quot;Rp&quot;* #,##0_-;\\-&quot;Rp&quot;* #,##0_-;_-&quot;Rp&quot;* &quot;-&quot;_-;_-@_-"/></numFmts><fonts count="8"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF595959"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFB42318"/><name val="Arial"/></font><font><sz val="12"/><name val="Arial"/></font><font><b/><sz val="12"/><name val="Arial"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD92D20"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEEC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCF0EA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD3D9D7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE4E1"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFC8C5"/></left><right style="thin"><color rgb="FFBFC8C5"/></right><top style="thin"><color rgb="FFBFC8C5"/></top><bottom style="thin"><color rgb="FFBFC8C5"/></bottom><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="25"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="5" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="3" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="6" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="7" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="6" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="7" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="7" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="0"/></xf><xf numFmtId="0" fontId="7" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="0"/></xf><xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="0"/></xf></cellXfs></styleSheet>`;
 function sheetXml(rows, widths, freeze, merges) {
   let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">';
   if (freeze) x += `<pane xSplit="${freeze.x}" ySplit="${freeze.y}" topLeftCell="${colName(freeze.x + 1)}${freeze.y + 1}" activePane="${freeze.x ? 'bottomRight' : 'bottomLeft'}" state="frozen"/>`;
@@ -861,6 +876,116 @@ function sheetXml(rows, widths, freeze, merges) {
   if (merges && merges.length) x += `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`;
   return x + '</worksheet>';
 }
+
+/* ---------- rekap SPPD BOK (khusus admin) ---------- */
+const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+/* sub kegiatan per kode RAB, diambil dari contoh rekap; kode lain diisi admin */
+const SUBKEG = { 'A.5': 'Pengelolaan Pelayanan Kesehatan pada Usia Pendidikan Dasar', 'A.7': 'Pengelolaan Pelayanan Kesehatan Gizi Masyarakat', 'B.1': 'Pengelolaan pelayanan imunisasi', 'B.2': 'Pelayanan Kesehatan Penyakit Menular dan Tidak Menular Masyarakat', 'B.3': 'Pengelolaan Pelayanan Kesehatan Lingkungan', 'B.5': 'Pelayanan Kesehatan Penyakit Menular dan Tidak Menular Masyarakat', 'B.6': 'Pelayanan Kesehatan Penyakit Menular dan Tidak Menular Masyarakat', 'B.7': 'Pengelolaan Surveilans Kesehatan', 'B.9': 'Pengelolaan Surveilans Kesehatan' };
+/* shortcut: isian admin disimpan di browser ini saja; pindahkan ke tabel cfg kalau admin lebih dari satu komputer */
+const rkGet = k => { try { return localStorage.getItem('rekap.' + k); } catch (e) { return null; } };
+const rkSet = (k, v) => { try { localStorage.setItem('rekap.' + k, v); } catch (e) {} };
+const ymLokal = t => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
+const bulanTeks = ym => { const { y, m } = ymParts(ym); return `${BULAN[m]} ${y}`; };
+const terverifikasi = () => S.rows.filter(r => r.st === 'terverifikasi' && r.vw && (r.h || []).length);
+/* lembar per (bulan kegiatan, jenis). Nomor surat urut per bulan kegiatan: yang dibayar lebih dulu bernomor lebih kecil,
+   sehingga pembayaran susulan melanjutkan nomor, tidak mengulang. */
+function rekapGroups(bayar) {
+  const map = new Map(), used = new Set(['total']), next = {};
+  const rows = terverifikasi().map(r => ({ r, pay: ymLokal(r.vw) }))
+    .sort((a, b) => a.r.bulan.localeCompare(b.r.bulan) || a.pay.localeCompare(b.pay) || a.r.d - b.r.d || (a.r.t || 0) - (b.r.t || 0));
+  for (const { r, pay } of rows) {
+    const no = next[r.bulan] ?? Math.max(1, parseInt(rkGet('no.' + r.bulan), 10) || 1);
+    next[r.bulan] = no + 1;
+    if (pay !== bayar) continue;
+    const kode = ((rabOf(r.rab) || {}).kode || '').split('.').slice(0, 2).join('.');
+    const key = kode || r.g || r.k, id = r.bulan + '|' + key;
+    let g = map.get(id);
+    if (!g) {
+      const base = (r.g || kode || 'Kegiatan').replace(/[\\\/?*\[\]:']/g, ' ').trim().slice(0, 22) || 'Kegiatan';
+      const bln = BULAN[ymParts(r.bulan).m].slice(0, 3);
+      let name = `${base} ${bln}`;
+      for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base} ${bln} ${i}`;
+      used.add(name.toLowerCase());
+      map.set(id, g = { key, kode, ym: r.bulan, name, items: [], total: 0 });
+    }
+    g.items.push({ r, no });
+    g.total += r.h.reduce((a, x) => a + x.h, 0);
+  }
+  return [...map.values()].sort((a, b) => a.ym.localeCompare(b.ym) || kodeKey(a.kode).localeCompare(kodeKey(b.kode)));
+}
+const printSetup = xml => xml.replace('<sheetViews>', '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews>').replace('</worksheet>', '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0" footer="0"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>');
+function rekapXlsx(groups, o) {
+  const cfg = S.cfg || {}, sheets = [];
+  const text = (r, list) => ({ r, cells: list.map(([c, v, s]) => ({ c, v, s })) });
+  const sum = [], totals = [];
+  for (const g of groups) {
+    const { y, m } = ymParts(g.ym), bulan = bulanTeks(g.ym);
+    const R = [text(1, [[1, 'REKAP PERJALANAN DINAS', 22]]), text(3, [[1, 'Sub Kegiatan', 23], [3, ': ' + (o.sub[g.key] || ''), 23]]), text(4, [[1, 'Bulan', 23], [3, ': ' + bulan, 23]]),
+      text(6, ['NO', 'NOMOR SURAT', 'TANGGAL', 'KEGIATAN', 'PELAKSANA', 'TEMPAT', 'JUMLAH TERIMA'].map((t, i) => [i + 1, t, 19]))];
+    const merges = ['A1:G1'];
+    let row = 7;
+    g.items.forEach(({ r, no }, i) => {
+      const n = r.h.length;
+      r.h.forEach((p, j) => {
+        const f = v => (j ? null : v);
+        R.push({ r: row + j, ht: Math.max(36.75, 80 / n), cells: [{ c: 1, v: f(i + 1), s: 18 }, { c: 2, v: f(`800.1.11.1/${no}/${ROMAWI[m]}/${y}`), s: 18 }, { c: 3, v: f(`${r.d} ${bulan}`), s: 18 },
+          { c: 4, v: f(r.lok ? `${r.k} di ${r.lok}` : r.k), s: 18 }, { c: 5, v: p.n, s: 18 }, { c: 6, v: f(r.lok || '-'), s: 18 }, { c: 7, v: p.h, s: 20 }] });
+      });
+      if (n > 1) for (const L of 'ABCDF') merges.push(`${L}${row}:${L}${row + n - 1}`);
+      row += n;
+    });
+    R.push({ r: row, cells: [1, 2, 3, 4, 5, 6].map(c => ({ c, v: c === 1 ? 'JUMLAH' : null, s: 19 })).concat({ c: 7, v: g.total, f: `SUM(G7:G${row - 1})`, s: 21 }) });
+    merges.push(`A${row}:F${row}`);
+    totals.push(row);
+    const t = row + 3;
+    R.push(text(t, [[3, 'Mengetahui', 24], [6, o.tgl, 24]]), text(t + 1, [[3, cfg.jabatan || 'Kepala Puskesmas', 24], [6, 'Bendahara', 24]]),
+      text(t + 6, [[3, cfg.kepala || '', 24], [6, o.bend, 24]]), text(t + 7, [[3, cfg.nip ? 'NIP. ' + cfg.nip : '', 24], [6, o.nip ? 'NIP. ' + o.nip : '', 24]]));
+    sheets.push({ name: g.name, xml: printSetup(sheetXml(R, { 1: 6.25, 2: 30.4, 3: 20.25, 4: 43.25, 5: 32.4, 6: 30.4, 7: 23.6 }, null, merges)) });
+  }
+  groups.forEach((g, i) => sum.push({ r: 3 + i, cells: [{ c: 1, v: i + 1, s: 18 }, { c: 2, v: g.name, s: 18 }, { c: 3, v: g.total, f: `'${g.name}'!G${totals[i]}`, s: 20 }] }));
+  const end = 3 + groups.length;
+  const top = [text(1, [[1, `SPPD ${bulanTeks(o.bayar).toUpperCase()}`, 22]]), text(2, [[1, 'NO', 19], [2, 'Jenis Kegiatan', 19], [3, 'Nominal', 19]]), ...sum,
+    { r: end, cells: [{ c: 1, v: 'Total', s: 19 }, { c: 2, s: 19 }, { c: 3, v: groups.reduce((a, g) => a + g.total, 0), f: `SUM(C3:C${end - 1})`, s: 21 }] }];
+  sheets.unshift({ name: 'TOTAL', xml: sheetXml(top, { 1: 6, 2: 30, 3: 24 }, null, ['A1:C1', `A${end}:B${end}`]) });
+  return pack(sheets);
+}
+const rkGroups = () => rekapGroups($('rk_bayar').value);
+function renderRekap() {
+  const box = $('rk_list');
+  if (!S.me.canEdit) { box.replaceChildren(); $('rk_nos').replaceChildren(); return; }
+  const sel = $('rk_bayar'), months = [...new Set(terverifikasi().map(r => ymLokal(r.vw)))].sort().reverse(), cur = sel.value;
+  sel.replaceChildren(...months.map(v => h('option', { value: v, text: bulanTeks(v) })));
+  sel.value = months.includes(cur) ? cur : months[0] || '';
+  const bayar = sel.value;
+  if (bayar) {
+    const def = { tgl: `${daysIn(bayar)} ${bulanTeks(bayar)}`, bend: 'Eni Wijayanti, AMKg', nip: '19710628 199103 2 007' };
+    for (const k of ['tgl', 'bend', 'nip']) { const el = $('rk_' + k); if (document.activeElement !== el) el.value = rkGet(k === 'tgl' ? 'tgl.' + bayar : k) ?? def[k]; }
+  }
+  const nos = $('rk_nos');
+  if (!nos.contains(document.activeElement)) nos.replaceChildren(...[...new Set(rekapGroups(bayar).map(g => g.ym))].map(ym =>
+    h('label', { class: 'f' }, 'Nomor surat awal ' + bulanTeks(ym), h('input', { type: 'number', min: '1', value: rkGet('no.' + ym) ?? '1', onchange: e => { rkSet('no.' + ym, e.target.value); e.target.blur(); renderRekap(); } }))));
+  if (box.contains(document.activeElement)) return; /* jangan hilangkan fokus saat muat ulang otomatis */
+  const groups = rkGroups();
+  $('rk_dl').disabled = !groups.length;
+  if (!groups.length) { box.replaceChildren(emptyBox('Belum ada kegiatan terverifikasi', 'Verifikasi dulu di menu Verifikasi Pembayaran.')); return; }
+  box.replaceChildren(h('div', { class: 'scroll' }, h('table', { class: 'jd' },
+    h('thead', null, h('tr', null, ['Lembar', 'Sub kegiatan (bisa diubah)', 'Kegiatan', 'Nominal'].map(t => h('th', { text: t })))),
+    h('tbody', null, groups.map(g => h('tr', null, h('td', { text: g.name }),
+      h('td', null, h('input', { value: rkGet('sub.' + g.key) ?? SUBKEG[g.kode] ?? '', 'aria-label': 'Sub kegiatan ' + g.name, 'data-key': g.key, maxlength: '200', style: 'min-width:260px;width:100%', oninput: e => rkSet('sub.' + g.key, e.target.value) })),
+      h('td', { class: 'num', text: String(g.items.length) }), h('td', { class: 'num', text: rp(g.total) })))),
+    h('tfoot', null, h('tr', null, h('td', { text: 'Total' }), h('td'), h('td', { class: 'num', text: String(groups.reduce((a, g) => a + g.items.length, 0)) }), h('td', { class: 'num', text: rp(groups.reduce((a, g) => a + g.total, 0)) }))))));
+}
+function initRekap() {
+  for (const k of ['tgl', 'bend', 'nip']) $('rk_' + k).addEventListener('input', e => rkSet(k === 'tgl' ? 'tgl.' + $('rk_bayar').value : k, e.target.value));
+  $('rk_bayar').addEventListener('change', e => { e.target.blur(); renderRekap(); });
+  $('rk_dl').addEventListener('click', () => {
+    if (!S.me.isOwner) { toast('Rekap SPPD hanya untuk admin.'); return; }
+    const sub = {}; for (const el of document.querySelectorAll('#rk_list input[data-key]')) sub[el.dataset.key] = collapse(el.value);
+    const bayar = $('rk_bayar').value;
+    saveBlob(rekapXlsx(rkGroups(), { bayar, sub, tgl: collapse($('rk_tgl').value), bend: collapse($('rk_bend').value), nip: collapse($('rk_nip').value) }), `Rekap_SPPD_BOK_${bulanTeks(bayar).replace(' ', '_')}.xlsx`);
+  });
+}
+
 function buildXlsx(A) {
   const ym = S.ym, { y, m } = ymParts(ym), { days, persons, conflicts, hot, rows } = A, cfg = S.cfg || {};
   const dow = d => dowOf(ym, d);
@@ -1341,7 +1466,7 @@ function refresh() {
   renderHeader(); renderNotice(); renderStats(S.ym ? A : null); renderTabs(A);
   fillDayOptions(); fillKegOptions(); fillProgramList(); applyFormState(); renderPetugas();
   $('dl_j').hidden = !S.me.isOwner;
-  renderWarn(); renderMine(A); renderAll(A); renderMatrix(A); renderAdmin(); renderPagu(); renderVerif(); renderMon(); renderRab();
+  renderWarn(); renderMine(A); renderAll(A); renderMatrix(A); renderAdmin(); renderPagu(); renderVerif(); renderRekap(); renderMon(); renderRab();
 }
 
 /* ---------- masuk / daftar ---------- */
@@ -1386,7 +1511,7 @@ async function submitLogin(e) {
 
 /* ---------- mulai ---------- */
 async function boot() {
-  PR = [newRow(), newRow(), newRow(), newRow()]; initAdmin(); initBaru(); initImpor();
+  PR = [newRow(), newRow(), newRow(), newRow()]; initAdmin(); initBaru(); initImpor(); initRekap();
   $('form').addEventListener('submit', submitForm);
   $('p_more').addEventListener('click', () => { if (PR.length >= 15) { toast('Maksimal 15 petugas.'); return; } PR.push(newRow()); renderPetugas(); const c = $('pslots').querySelectorAll('select,input'); if (c.length) c[c.length - 1].focus(); });
   $('f_keg').addEventListener('change', onKeg);
