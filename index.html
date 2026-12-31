@@ -336,6 +336,8 @@ input,select,textarea{border:0;border-radius:14px;box-shadow:var(--inset);paddin
       <div class="g2" style="margin-top:12px">
         <label class="f" for="rk_bayar">Bulan bayar (bulan verifikasi)<select id="rk_bayar"></select></label>
         <label class="f" for="rk_tgl">Tanggal tanda tangan<input id="rk_tgl" maxlength="40"></label>
+        <label class="f" for="rk_kapus">Nama kepala puskesmas<input id="rk_kapus" maxlength="80"></label>
+        <label class="f" for="rk_kapus_nip">NIP kepala puskesmas<input id="rk_kapus_nip" maxlength="40"></label>
         <label class="f" for="rk_bend">Nama bendahara<input id="rk_bend" maxlength="80"></label>
         <label class="f" for="rk_nip">NIP bendahara<input id="rk_nip" maxlength="40"></label>
       </div>
@@ -619,13 +621,10 @@ function renderPetugas() {
   const m = mode(), box = $('pslots'), master = petugasList();
   box.parentElement.hidden = !m; $('f_ket_l').hidden = m !== 'lain'; $('htotal').hidden = m !== 'bok';
   box.replaceChildren(...PR.map((r, i) => {
-    let name;
-    if (m === 'bok') {
-      name = h('select', { 'aria-label': `Petugas ${i + 1}`, onchange: e => { r.n = e.target.value; upd(); } },
-        h('option', { value: '', text: '(pilih petugas)' }), ...master.map(n => h('option', { value: n, text: n })),
-        r.n && !master.includes(r.n) ? h('option', { value: r.n, text: r.n + ' (tidak ada di daftar)' }) : null);
-      name.value = r.n;
-    } else name = h('input', { value: r.n, maxlength: 80, placeholder: `Nama petugas ${i + 1}`, 'aria-label': `Petugas ${i + 1}`, oninput: e => { r.n = e.target.value; renderWarn(); } });
+    const name = h('select', { 'aria-label': `Petugas ${i + 1}`, onchange: e => { r.n = e.target.value; upd(); } },
+      h('option', { value: '', text: '(pilih petugas)' }), ...master.map(n => h('option', { value: n, text: n })),
+      r.n && !master.includes(r.n) ? h('option', { value: r.n, text: r.n + ' (tidak ada di daftar)' }) : null);
+    name.value = r.n;
     let hon = null;
     if (m === 'bok') {
       const hv = h('span', { class: 'hv', text: rp(r.h) });
@@ -708,7 +707,7 @@ function loadIntoForm(r, asCopy) {
   $('f_tgl').value = String(r.d); $('f_prog').value = r.g || ''; $('f_kader').value = r.c || ''; $('f_lok').value = r.lok || '';
   $('f_ket').value = !r.bok && r.k !== 'Kegiatan Lainnya' ? r.k : '';
   const hm = new Map((r.h || []).map(x => [String(x.n).toLowerCase(), x.h]));
-  PR = (r.p || []).map(n => ({ n, h: hm.has(n.toLowerCase()) ? hm.get(n.toLowerCase()) : STEP }));
+  PR = (r.p || []).map(n => ({ n: petugasList().find(x => x.toLowerCase() === collapse(n).toLowerCase()) || n, h: hm.has(n.toLowerCase()) ? hm.get(n.toLowerCase()) : STEP }));
   while (PR.length < 4) PR.push(newRow());
   applyFormState(); renderPetugas(); renderTabs(S.A);
   $('formcard').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -939,7 +938,7 @@ function rekapXlsx(groups, o) {
     totals.push(row);
     const t = row + 3;
     R.push(text(t, [[3, 'Mengetahui', 24], [6, o.tgl, 24]]), text(t + 1, [[3, cfg.jabatan || 'Kepala Puskesmas', 24], [6, 'Bendahara', 24]]),
-      text(t + 6, [[3, cfg.kepala || '', 24], [6, o.bend, 24]]), text(t + 7, [[3, cfg.nip ? 'NIP. ' + cfg.nip : '', 24], [6, o.nip ? 'NIP. ' + o.nip : '', 24]]));
+      text(t + 6, [[3, o.kapus, 24], [6, o.bend, 24]]), text(t + 7, [[3, o.kapusNip ? 'NIP. ' + o.kapusNip : '', 24], [6, o.nip ? 'NIP. ' + o.nip : '', 24]]));
     sheets.push({ name: g.name, xml: printSetup(sheetXml(R, { 1: 6.25, 2: 30.4, 3: 20.25, 4: 43.25, 5: 32.4, 6: 30.4, 7: 23.6 }, null, merges)) });
   }
   groups.forEach((g, i) => sum.push({ r: 3 + i, cells: [{ c: 1, v: i + 1, s: 18 }, { c: 2, v: g.name, s: 18 }, { c: 3, v: g.total, f: `'${g.name}'!G${totals[i]}`, s: 20 }] }));
@@ -957,6 +956,7 @@ function renderRekap() {
   sel.replaceChildren(...months.map(v => h('option', { value: v, text: bulanTeks(v) })));
   sel.value = months.includes(cur) ? cur : months[0] || '';
   const bayar = sel.value;
+  for (const [id, k] of RK_KAPUS) { const el = $(id); if (document.activeElement !== el) el.value = (S.cfg && S.cfg[k]) || ''; }
   if (bayar) {
     const def = { tgl: `${daysIn(bayar)} ${bulanTeks(bayar)}`, bend: 'Eni Wijayanti, AMKg', nip: '19710628 199103 2 007' };
     for (const k of ['tgl', 'bend', 'nip']) { const el = $('rk_' + k); if (document.activeElement !== el) el.value = rkGet(k === 'tgl' ? 'tgl.' + bayar : k) ?? def[k]; }
@@ -975,14 +975,17 @@ function renderRekap() {
       h('td', { class: 'num', text: String(g.items.length) }), h('td', { class: 'num', text: rp(g.total) })))),
     h('tfoot', null, h('tr', null, h('td', { text: 'Total' }), h('td'), h('td', { class: 'num', text: String(groups.reduce((a, g) => a + g.items.length, 0)) }), h('td', { class: 'num', text: rp(groups.reduce((a, g) => a + g.total, 0)) }))))));
 }
+/* kepala puskesmas: satu data dengan menu Admin, tersimpan di server */
+const RK_KAPUS = [['rk_kapus', 'kepala'], ['rk_kapus_nip', 'nip']];
 function initRekap() {
+  for (const [id, k] of RK_KAPUS) $(id).addEventListener('change', e => act('config', { patch: { [k]: collapse(e.target.value) } }, 'Data kepala puskesmas tersimpan.'));
   for (const k of ['tgl', 'bend', 'nip']) $('rk_' + k).addEventListener('input', e => rkSet(k === 'tgl' ? 'tgl.' + $('rk_bayar').value : k, e.target.value));
   $('rk_bayar').addEventListener('change', e => { e.target.blur(); renderRekap(); });
   $('rk_dl').addEventListener('click', () => {
     if (!S.me.isOwner) { toast('Rekap SPPD hanya untuk admin.'); return; }
     const sub = {}; for (const el of document.querySelectorAll('#rk_list input[data-key]')) sub[el.dataset.key] = collapse(el.value);
     const bayar = $('rk_bayar').value;
-    saveBlob(rekapXlsx(rkGroups(), { bayar, sub, tgl: collapse($('rk_tgl').value), bend: collapse($('rk_bend').value), nip: collapse($('rk_nip').value) }), `Rekap_SPPD_BOK_${bulanTeks(bayar).replace(' ', '_')}.xlsx`);
+    saveBlob(rekapXlsx(rkGroups(), { bayar, sub, tgl: collapse($('rk_tgl').value), kapus: collapse($('rk_kapus').value), kapusNip: collapse($('rk_kapus_nip').value), bend: collapse($('rk_bend').value), nip: collapse($('rk_nip').value) }), `Rekap_SPPD_BOK_${bulanTeks(bayar).replace(' ', '_')}.xlsx`);
   });
 }
 
