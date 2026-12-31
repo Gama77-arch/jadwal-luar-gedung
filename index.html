@@ -1458,7 +1458,13 @@ function renderStats(A) {
   const mk = (k, v, bad) => { const el2 = h('div', { class: 'v' }); hitung(el2, k, v); return h('div', { class: 'stat' + (bad ? ' badv' : '') }, h('div', { class: 'k', text: k }), el2); };
   el.replaceChildren(mk('Kegiatan', A.rows.length), mk('Penugasan petugas', A.persons.reduce((s, p) => s + p.total, 0)), mk('Petugas bertugas', A.persons.filter(p => p.total > 0).length), mk('Pengisi', progs));
 }
+/* muat ulang tiap 30 detik membangun ulang tabel: simpan dan kembalikan posisi scroll */
 function refresh() {
+  const pos = [...document.querySelectorAll('.scroll')].map(e => [e.parentElement.id, e.scrollTop, e.scrollLeft]);
+  gambar();
+  for (const [id, t, l] of pos) { const e = id && document.querySelector(`#${id} > .scroll`); if (e) { e.scrollTop = t; e.scrollLeft = l; } }
+}
+function gambar() {
   if (S.cfgLoaded) {
     const keys = monthKeys();
     if (!S.ym || !keys.includes(S.ym)) S.ym = (S.cfg && S.cfg.aktif && keys.includes(S.cfg.aktif)) ? S.cfg.aktif : keys[0] || null;
